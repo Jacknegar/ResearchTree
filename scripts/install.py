@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Install only the research-tree skill into user or repository discovery directories."""
+import argparse
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+SOURCE = Path(__file__).resolve().parents[1]
+NAME = "yanji"
+PAYLOAD = ("SKILL.md", "scripts", "assets", "references", "agents", "tests")
+
+
+def contents(root):
+    files = {}
+    for item in PAYLOAD:
+        first = root / item
+        for path in ([first] if first.is_file() else sorted(first.rglob("*"))):
+            if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc":
+                files[path.relative_to(root)] = path
+    return files
+
+
+def same_copy(source, destination):
+    a, b = contents(source), contents(destination)
+    return a.keys() == b.keys() and all(p.read_bytes() == b[k].read_bytes() for k, p in a.items())
+
+
+def install(base, personal):
+    shared = base / ".agents" / "skills" / NAME
+    destinations = [shared, base / ".claude" / "skills" / NAME]
+    if personal:
+        destinations.append(base / ".gemini" / "config" / "skills" / NAME)
+    # Inspect every destination before creating anything. Keep other versions and user edits.
+    for dst in destinations:
+        if not os.path.lexists(dst):
+            continue
+        expected = SOURCE if personal and dst == shared else shared
+        if dst.is_symlink() and (not dst.exists() or dst.resolve() not in (SOURCE, expected.resolve())):
+            raise ValueError("a different link already exists: " + str(dst))
+        if not dst.is_dir() or not same_copy(SOURCE, dst):
+            raise ValueError("a different skill already exists: " + str(dst))
+    for dst in destinations:
+        if os.path.lexists(dst):
+            continue
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        target = SOURCE if dst == shared else shared
+        if personal or dst != shared:
+            try:
+                dst.symlink_to(os.path.relpath(target, dst.parent), target_is_directory=True)
+                continue
+            except NotImplementedError:
+                pass
+            except OSError:
+                if os.name != "nt":
+                    raise
+        # Workspace copies travel with the repository; Windows can also use copies when symlinks are unavailable.
+        with tempfile.TemporaryDirectory(dir=str(dst.parent), prefix=".research-tree-install-") as temp:
+            staging = Path(temp) / NAME
+            staging.mkdir()
+            for rel, src in contents(SOURCE).items():
+                (staging / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(str(src), str(staging / rel))
+            if os.path.lexists(dst):
+                raise FileExistsError(str(dst))
+            staging.rename(dst)
+    return destinations
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    options = parser.add_mutually_exclusive_group(required=True)
+    options.add_argument("--user", action="store_true", help="link this unpacked skill for the local user")
+    options.add_argument("--project", type=Path, help="install a portable copy for one project")
+    args = parser.parse_args()
+    try:
+        base = Path.home() if args.user else args.project.expanduser().resolve()
+        for path in install(base, args.user):
+            print(path)
+    except (OSError, ValueError) as exc:
+        sys.exit("research-tree: " + str(exc))

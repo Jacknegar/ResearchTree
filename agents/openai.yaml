@@ -1,0 +1,4 @@
+interface:
+  display_name: "研迹 · Yanji"
+  short_description: "追踪实验脉络、负结果与证据，接手项目时优先阅读变化"
+  default_prompt: "用 $yanji 接手当前研究目录，中文汇报最新变化、负结果和未解问题。"
