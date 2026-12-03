@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from handoff import handoff, queue, reconcile
+from handoff import handoff, handoff_summary, queue, reconcile
 from tree_data import (EN_SECTIONS, ID, KINDS, METRIC_LIMIT, OUTCOMES, SECTIONS, STATUSES, git, load, localized, local_url, origin_digest,
                        new_node, read_progress, safe_source, sections, validate)
 
@@ -238,7 +238,23 @@ def orientation(repo, model):
         print("  " + warning)
 
 
-def sync(repo, out, lang=None, briefs=None, managed=False):
+def read_handoff_readonly(repo, model):
+    rt_dir = repo / ".research-tree"
+    local_dir = rt_dir / "local"
+    local_file = local_dir / (model["lang"] + ".json")
+    if rt_dir.is_symlink() or local_dir.is_symlink() or local_file.is_symlink() or not local_file.is_file():
+        return None
+    try:
+        ro_state = json.loads(local_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeError):
+        return None
+    if not isinstance(ro_state, dict):
+        return None
+    reconcile(ro_state, model)
+    return handoff_summary(ro_state, model)
+
+
+def sync(repo, out, lang=None, briefs=None, managed=False, state=None):
     if out.is_symlink():
         raise ValueError("refusing to replace a symbolic-link output: " + str(out))
     out = out.resolve()
@@ -255,6 +271,11 @@ def sync(repo, out, lang=None, briefs=None, managed=False):
                         if path not in fingerprints:
                             fingerprints[path] = hashlib.sha256(path.read_bytes()).hexdigest()
                         src["sha256"] = fingerprints[path]
+        if state is not None:
+            reconcile(state, model)
+            handoff_data = handoff_summary(state, model)
+        else:
+            handoff_data = read_handoff_readonly(repo, model)
         old = {}
         if out.exists():
             previous = out.read_text(encoding="utf-8")
@@ -273,14 +294,14 @@ def sync(repo, out, lang=None, briefs=None, managed=False):
             pattern = "|".join(re.escape(k) for k in sorted(messages, key=len, reverse=True))
             template = re.sub(pattern, lambda m: messages[m[0]], template).replace('lang="zh-CN"', 'lang="en"')
         digest = hashlib.sha256(template.encode()).hexdigest()
-        if old.get("model") == model and old.get("template") == digest:
+        if old.get("model") == model and old.get("template") == digest and old.get("handoff") == handoff_data:
             return False, model
         if old and old.get("model", {}).get("nodes") == model["nodes"]:
             delta = old["delta"]
         else:
             delta = change_set(old.get("model", {}).get("nodes", []), model["nodes"], model["lang"])
             delta["initial"] = not bool(old)
-        payload = {"model": model, "delta": delta, "template": digest}
+        payload = {"model": model, "delta": delta, "handoff": handoff_data, "template": digest, "generated_at": time.strftime("%Y-%m-%d %H:%M")}
         safe = encoded(payload).replace("<", "\\u003c").replace("&", "\\u0026")
         write_file(out, template.replace("___RESEARCH_TREE_PAYLOAD___", safe))
         return True, model
@@ -381,6 +402,10 @@ def main():
                 row.pop("expires", None)
             elif args.command == "ack":
                 handoff(state, model, args)
+                if args.briefs is None:
+                    default_out = repo / ".research-tree" / "index.html"
+                    if default_out.is_file() and not default_out.is_symlink():
+                        sync(repo, default_out, lang, None, managed=True, state=state)
             else:
                 queue(state, model, args)
     elif args.command == "history":
@@ -396,8 +421,7 @@ def main():
                 summary = ""
                 if args.command == "start" or (args.out is None and args.briefs is None):
                     with ledger(repo, args) as (state, lang):
-                        changed, model = sync(repo, out, lang, args.briefs, managed=True)
-                        reconcile(state, model)
+                        changed, model = sync(repo, out, lang, args.briefs, managed=True, state=state)
                         summary = " · {} pending briefs".format(sum(row["pending"] for row in state["nodes"].values()))
                         if args.command == "start":
                             if args.full:

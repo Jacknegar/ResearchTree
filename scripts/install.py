@@ -1,25 +1,38 @@
 #!/usr/bin/env python3
-"""Install only the research-tree skill into user or repository discovery directories."""
+"""Package Yanji or install it into skill discovery directories."""
 import argparse
 import os
 import shutil
 import sys
 import tempfile
 from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
 
 SOURCE = Path(__file__).resolve().parents[1]
 NAME = "yanji"
 PAYLOAD = ("SKILL.md", "scripts", "assets", "references", "agents", "tests")
+BUNDLE = (
+    "SKILL.md", "agents", "assets", "references",
+    "scripts/handoff.py", "scripts/research_tree.py", "scripts/tree_data.py",
+)
 
 
-def contents(root):
+def contents(root, items=PAYLOAD):
     files = {}
-    for item in PAYLOAD:
+    for item in items:
         first = root / item
         for path in ([first] if first.is_file() else sorted(first.rglob("*"))):
             if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc":
                 files[path.relative_to(root)] = path
     return files
+
+
+def package(destination):
+    files = contents(SOURCE, BUNDLE)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with ZipFile(destination, "x", compression=ZIP_DEFLATED) as archive:
+        for relative, source in files.items():
+            archive.write(source, (Path(NAME) / relative).as_posix())
 
 
 def same_copy(source, destination):
@@ -68,15 +81,25 @@ def install(base, personal):
     return destinations
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     options = parser.add_mutually_exclusive_group(required=True)
     options.add_argument("--user", action="store_true", help="link this unpacked skill for the local user")
     options.add_argument("--project", type=Path, help="install a portable copy for one project")
+    options.add_argument("--package", type=Path, metavar="ZIP", help="create a standalone Yanji ZIP")
     args = parser.parse_args()
     try:
+        if args.package is not None:
+            destination = args.package.expanduser()
+            package(destination)
+            print(destination)
+            return
         base = Path.home() if args.user else args.project.expanduser().resolve()
         for path in install(base, args.user):
             print(path)
     except (OSError, ValueError) as exc:
         sys.exit("research-tree: " + str(exc))
+
+
+if __name__ == "__main__":
+    main()

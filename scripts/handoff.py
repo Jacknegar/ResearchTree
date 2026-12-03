@@ -55,6 +55,26 @@ def queue(state, model, args):
     print("null")
 
 
+def handoff_summary(state, model):
+    rows = state.get("nodes", {})
+    snapshot = {k: [v["version"], v["presentation"]] for k, v in rows.items()}
+    receipt = digest([model["lang"], model["title"], model["question"], snapshot])
+    old = state.get("checkpoint", {})
+    added = [k for k in snapshot if k not in old]
+    changed = [k for k in snapshot if k in old and snapshot[k] != old[k]]
+    removed = [k for k in old if k not in snapshot]
+    pending = [k for k, v in rows.items() if v.get("pending")]
+    return {
+        "has_checkpoint": "checkpoint" in state,
+        "acked_at": state.get("checkpoint_at", ""),
+        "receipt": receipt,
+        "added": added,
+        "changed": changed,
+        "removed": removed,
+        "pending": pending,
+    }
+
+
 def handoff(state, model, args):
     rows = state["nodes"]
     snapshot = {k: [v["version"], v["presentation"]] for k, v in rows.items()}
@@ -63,6 +83,7 @@ def handoff(state, model, args):
         if args.snapshot != receipt:
             raise ValueError("handoff changed; read start again before acknowledging")
         state["checkpoint"] = snapshot
+        state["checkpoint_at"] = time.strftime("%Y-%m-%d %H:%M")
         print("OK")
         return
     old = state.get("checkpoint", {})

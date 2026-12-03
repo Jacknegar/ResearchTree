@@ -13,16 +13,18 @@
       <svg viewBox="0 0 28 28" aria-hidden="true" fill="none"><path d="M7 21V8m0 9c0-5 12-2 12-8" stroke="currentColor" stroke-width="2.3"/><circle cx="7" cy="22" r="3" fill="currentColor"/><circle cx="7" cy="6" r="3" fill="currentColor"/><circle cx="19" cy="6" r="3" fill="currentColor"/></svg>研迹 · 研究进展树
     </button>
     <div class="mast-tools">
+      <span id="syncedAt" class="sync-time" hidden></span>
       <label for="refresh">页面重读</label><select id="refresh" aria-label="页面自动重读"><option value="0">手动刷新</option><option value="15">每 15 秒</option><option value="60">每 1 分钟</option><option value="300">每 5 分钟</option></select>
+      <button id="copyHandoff" aria-label="复制交接汇报">复制交接</button>
       <button id="theme" aria-label="切换页面外观">外观 · 系统</button>
     </div>
   </div>
-  <header class="hero"><div><h1 id="title"></h1><p id="question"></p></div><div id="stats"></div></header>
+  <header class="hero"><div><h1 id="title"></h1><p id="question"></p></div><div id="stats" role="group" aria-label="研究概览筛选"></div></header>
   <div id="notices"></div>
   <div class="tools">
-    <nav aria-label="研究树视图" class="index-nav" id="modes"><button data-mode="map">关系图</button><button data-mode="list">节点列表</button><button data-mode="changes">同步变化</button><button data-mode="lessons">问题与经验</button></nav>
+    <nav aria-label="研究树视图" class="index-nav" id="modes" role="tablist"><button data-mode="map" role="tab" aria-selected="false">关系图</button><button data-mode="metrics" role="tab" aria-selected="false">指标对比</button><button data-mode="list" role="tab" aria-selected="false">节点列表</button><button data-mode="changes" role="tab" aria-selected="false">同步变化</button><button data-mode="lessons" role="tab" aria-selected="false">问题与经验</button></nav>
     <div class="group" id="filters">
-      <label class="searchbox"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4.5 4.5"/></svg><input id="search" type="search" aria-label="搜索节点" placeholder="搜索节点、问题、经验…"></label>
+      <label class="searchbox"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4.5 4.5"/></svg><input id="search" type="search" aria-label="搜索节点" placeholder="搜索节点、问题、经验… (按 / 聚焦)"></label>
       <button id="filterToggle" aria-expanded="false">筛选</button>
       <select id="stage" aria-label="阶段"><option value="">全部阶段</option></select>
       <select id="facet" aria-label="结果筛选"><option value="">全部状态与结果</option><option value="trouble">失败与负结果</option><option value="active">进行中与阻塞</option><option value="completed">已完成</option><option value="supported">获得支持</option><option value="unreviewed">待整理</option></select>
@@ -30,11 +32,11 @@
   </div>
   <div class="workspace">
     <section class="panel" id="master">
-      <div class="panel-head"><h2 id="viewtitle">研究脉络</h2><div class="group"><button id="scale" aria-label="切换全景和卡片视图"></button><span id="count" class="small"></span></div></div>
+      <div class="panel-head"><h2 id="viewtitle">研究脉络</h2><div class="group"><div class="zoom-controls" id="zoomControls" role="group" aria-label="缩放关系图"><button id="zoomOut" aria-label="缩小关系图" title="缩小关系图">−</button><button id="zoomReset" aria-label="重置缩放" title="重置缩放">100%</button><button id="zoomIn" aria-label="放大关系图" title="放大关系图">+</button></div><button id="scale" aria-label="切换全景和卡片视图"></button><span id="count" class="small"></span></div></div>
       <div id="mapScroll" aria-label="可平移的节点关系图" tabindex="0"><div id="map"></div></div>
       <div id="feed" hidden></div>
       <div class="map-nav" id="navigator"><span id="miniHeading">缩略导航</span><svg id="minimap" aria-label="全图位置，点击定位"></svg></div>
-      <div class="legend" id="legend"><span><i class="dot normal"></i>已完成</span><span><i class="dot active"></i>进行中</span><span><i class="dot bad"></i>失败或负结果</span><span>虚线表示修正</span></div>
+      <div class="legend" id="legend"><span><i class="dot normal" aria-hidden="true"></i>已完成</span><span><i class="dot active" aria-hidden="true"></i>进行中</span><span><i class="dot bad" aria-hidden="true"></i>失败或负结果</span><span><i class="dot other" aria-hidden="true"></i>计划或待整理</span><span><i class="dash-sample" aria-hidden="true"></i>虚线表示修正</span></div>
     </section>
     <aside class="panel" id="detailPanel" aria-label="节点详情"><button class="back" id="back">← 返回研究树</button><div id="detail" aria-live="polite"></div></aside>
   </div>

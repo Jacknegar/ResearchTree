@@ -1,6 +1,7 @@
 """Behavioral checks using isolated projects. Run with python3 -B -m unittest discover -s tests."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -8,6 +9,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from zipfile import ZipFile
 
 SKILL = Path(__file__).resolve().parents[1]
 CLI = SKILL / "scripts/research_tree.py"
@@ -134,6 +136,23 @@ class ResearchTreeTest(unittest.TestCase):
         result = subprocess.run(command, capture_output=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual((shared / "SKILL.md").read_text(), "maintainer edit")
+
+    def test_standalone_skill_bundle(self):
+        archive_path = self.root.parent / "dist/yanji.zip"
+        subprocess.run([sys.executable, "-B", str(SKILL / "scripts/install.py"), "--package", str(archive_path)],
+                       check=True, capture_output=True)
+        skills = self.root.parent / ".agents/skills"
+        with ZipFile(archive_path) as archive:
+            self.assertEqual({name.split("/")[0] for name in archive.namelist()}, {"yanji"})
+            self.assertNotIn("yanji/scripts/install.py", archive.namelist())
+            self.assertFalse(any(name.startswith("yanji/tests/") for name in archive.namelist()))
+            archive.extractall(skills)
+        skill = skills / "yanji"
+        self.assertTrue((skill / "SKILL.md").is_file())
+        subprocess.run([sys.executable, "-EB", str(skill / "scripts/research_tree.py"),
+                        "--repo", str(self.root), "--lang", "en", "start", "--title", "Standalone Yanji"],
+                       check=True, capture_output=True)
+        self.assertEqual(self.data()["model"]["title"], "Standalone Yanji")
 
     def test_language_overlay_preserves_and_tracks_source(self):
         notes = self.root / "notes/older-study.md"
@@ -284,6 +303,62 @@ class ResearchTreeTest(unittest.TestCase):
         finally:
             proc.terminate()
             proc.communicate(timeout=5)
+
+    def test_en_translation_leaves_no_untranslated_ui_chinese(self):
+        self.call("--lang", "en", "start", "--title", "English study", "--question", "Does it translate?")
+        html = self.out.read_text(encoding="utf-8")
+        static_html = re.sub(r'<script id="research-data" type="application/json">.*?</script>', "", html, flags=re.S)
+        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", static_html))
+
+    def test_ui_semantic_badges_markers_and_timestamp(self):
+        self.call("add", "--id", "base", "--title", "Baseline", "--stage", "Phase 1", "--status", "completed",
+                  "--outcome", "supported", "--observation", "Ready.")
+        self.call("add", "--id", "neg", "--title", "Cache trial", "--stage", "Phase 2", "--status", "completed",
+                  "--outcome", "negative", "--link", "branches:base", "--observation", "Tail latency increased.")
+        self.call("sync")
+        payload = self.data()
+        self.assertRegex(payload["generated_at"], r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$")
+        html = self.out.read_text(encoding="utf-8")
+        for marker in ("statusTone", "outcomeTone", "tip-active", "zoomControls", "stage-band"):
+            self.assertIn(marker, html)
+        snapshot = self.out.read_bytes()
+        self.call("sync")
+        self.assertEqual(self.out.read_bytes(), snapshot)
+
+    def test_handoff_baseline_in_html_and_ack_refresh(self):
+        (self.root / "m.json").write_text('{"hit": 0.71, "p95": 92}')
+        self.call("add", "--id", "base", "--title", "Baseline", "--stage", "Phase 1",
+                  "--status", "completed", "--outcome", "supported",
+                  "--observation", "Baseline recorded.", "--reason", "Initial measurement.",
+                  "--metric", "hit=m.json#/hit", "--metric", "p95=m.json#/p95")
+        self.call("add", "--id", "exp", "--title", "Experiment", "--stage", "Phase 2",
+                  "--status", "completed", "--outcome", "negative", "--link", "branches:base",
+                  "--observation", "Latency rose.", "--reason", "Cache stampede.")
+        started = self.call("start").stdout
+        receipt = started.split("snapshot ")[1].splitlines()[0]
+        payload = self.data()
+        self.assertFalse(payload["handoff"]["has_checkpoint"])
+        self.assertIn("base", payload["handoff"]["added"])
+        ack_res = self.call("ack", receipt)
+        self.assertEqual(ack_res.stdout.strip(), "OK")
+        acked_payload = self.data()
+        self.assertTrue(acked_payload["handoff"]["has_checkpoint"])
+        self.assertEqual(acked_payload["handoff"]["added"], [])
+        self.assertEqual(acked_payload["handoff"]["changed"], [])
+        self.assertRegex(acked_payload["handoff"]["acked_at"], r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$")
+        snapshot = self.out.read_bytes()
+        self.call("sync")
+        self.assertEqual(self.out.read_bytes(), snapshot)
+        outside = self.root.parent / "ro_only.html"
+        ro_repo = self.root.parent / "ro_repo"
+        ro_repo.mkdir()
+        subprocess.run([sys.executable, "-B", str(CLI), "--repo", str(ro_repo), "add",
+                        "--id", "solo", "--title", "Solo"], check=True, capture_output=True)
+        subprocess.run([sys.executable, "-B", str(CLI), "--repo", str(ro_repo), "sync",
+                        "--out", str(outside)], check=True, capture_output=True)
+        self.assertFalse((ro_repo / ".research-tree/local").exists())
+        ro_payload = json.loads(outside.read_text().split(OPEN, 1)[1].split("</script>", 1)[0])
+        self.assertIsNone(ro_payload["handoff"])
 
 
 if __name__ == "__main__":
