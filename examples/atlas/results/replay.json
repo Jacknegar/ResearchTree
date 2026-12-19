@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "queries": 1000,
+  "warm_ms": {
+    "base": 120,
+    "index": 100,
+    "page": 153,
+    "packed": 85
+  },
+  "cold_ms": 185,
+  "packed_mib": 48,
+  "rare_recall": 0.76
+}
