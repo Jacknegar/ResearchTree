@@ -190,6 +190,8 @@
 "links":["关联文献","Related literature"],
 "relationship":["文献关系","Relationship"],
 "held":["保留结论","Retained findings"],
+"withdrawnLater":["已被撤回的历史主张","Withdrawn historical claims"],
+"otherDrive":["附件在其他盘，请在项目内查看","Other drive, open in project"],
 "retracted":["已撤回或收缩","Withdrawn claims"],
 "acceptance":["工程验收","Acceptance"],
 "accepted":["已验收","Accepted"],

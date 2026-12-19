@@ -22,6 +22,7 @@
     {
       "name": "P95",
       "value": 185,
+      "binding": {"file": "results/replay.json", "pointer": "/cold_ms"},
       "unit": "ms",
       "protocol": "trace-A",
       "scope": "cold"

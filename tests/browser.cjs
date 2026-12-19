@@ -9,6 +9,7 @@ const {chromium} = require("playwright");
 
 const root = path.resolve(__dirname, "..");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "yanji-tests-"));
+const otherDrive = path.parse(root).root.toLowerCase() !== path.parse(tmp).root.toLowerCase();
 function render(project, name, lang="zh") {
   const output = path.join(tmp, name+".html");
   execFileSync(process.env.PYTHON || "python3", [path.join(root,"scripts/research_tree.py"),
@@ -151,7 +152,7 @@ async function atlasChecks(page){
       assert.match(await text("#reading"),/Thresholds require fixed ordering/);
       await click('[data-entry="scope"]');
       assert.equal(await find("#reading .callout").count(),2);
-      assert.ok(await find("#reading a.source").isVisible());
+      assert.ok(await find(otherDrive?"#reading div.source":"#reading a.source").isVisible());
       await click(".workLinks button");
       assert.equal(await find(".node[aria-current=true]").getAttribute("data-id"),"limit");
       for(const selector of [".held.em",".retracted.bad",".acceptance .warn",".linkedGates",".literature"])
@@ -170,6 +171,8 @@ async function atlasChecks(page){
       assert.match(await text("#scenarios .matches"),/Cold miss/);
       await click(".retracted button");
       assert.equal(await find(".node[aria-current=true]").getAttribute("data-id"),"packed");
+      assert.match(await text("#reading .withdrawn"),/even after restart/);
+      assert.equal(await find("#reading .held").count(),0);
       await click(".revised button");
       await click(".literature button");
       assert.equal(await selected(),"scope");
@@ -254,7 +257,13 @@ async function test() {
     assert.equal(await locator(".node").count(),8);
     assert.equal(await locator(".wires path").count(),8);
     assert.equal(await locator(".tip-active").count(),4);
-    assert.equal(await locator("#reading a").count(),2);
+    if(otherDrive){
+      assert.equal(await locator("#reading a").count(),0);
+      assert.equal(await locator("#reading div.source").count(),2);
+      assert.match(await locator("#reading").innerText(),/附件在其他盘/);
+    }else{
+      assert.equal(await locator("#reading a").count(),2);
+    }
     await click('[data-id="03-cache"]');
     assert.match(await locator("#reading").innerText(),/暂停整页缓存/);
     assert.equal(await locator("#reading .badge.green").count(),1);

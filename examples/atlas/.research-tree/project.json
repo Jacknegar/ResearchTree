@@ -20,6 +20,7 @@
       },
       {
         "id": "restart",
+        "test": {"node": "cold", "name": "P95", "protocol": "trace-A", "scope": "cold", "unit": "ms", "op": "<=", "threshold": 150},
         "title": "Restart budget",
         "state": "failed",
         "criterion": "Cold p95 at most 150 ms",

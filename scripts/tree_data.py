@@ -1,6 +1,8 @@
 """Read versioned research records and build a repository-relative graph."""
 import hashlib
 import json
+import math
+import operator
 import os
 import re
 import subprocess
@@ -85,6 +87,9 @@ def local_url(source, root, output_dir):
     if source.get("external"):
         return source["ref"]
     path = root / source["ref"]
+    if path.drive.casefold() != output_dir.drive.casefold():
+        # A link between Windows volumes would embed the absolute private path.
+        return None
     url = quote(Path(os.path.relpath(path, output_dir)).as_posix(), safe="/")
     if source.get("fragment"):
         url += "#" + quote(source["fragment"], safe="-_.")
@@ -199,6 +204,77 @@ def glob_inside(repo, pattern):
             yield path
 
 
+def json_scalar(value, pointer):
+    if not isinstance(pointer, str) or (pointer and not pointer.startswith("/")) or re.search("~(?![01])", pointer):
+        raise ValueError("invalid JSON pointer")
+    for part in pointer.split("/")[1:]:
+        key = part.replace("~1", "/").replace("~0", "~")
+        if isinstance(value, list):
+            if not re.fullmatch(r"0|[1-9]\d*", key):
+                raise ValueError("invalid JSON array index")
+            value = value[int(key)]
+        else:
+            value = value[key]
+    if isinstance(value, (list, dict)):
+        raise ValueError("metric must be scalar")
+    json.dumps(value, allow_nan=False)
+    return value
+
+
+def numeric(value):
+    return type(value) is int or (type(value) is float and math.isfinite(value))
+
+
+def verify_bound_metrics(node, repo):
+    """Use only explicitly pinned sources. Hash and read the same bytes."""
+    for metric in node.get("static_metrics", node["metrics"]):
+        if not isinstance(metric, dict) or "binding" not in metric:
+            continue
+        binding = metric["binding"]
+        if not isinstance(binding, dict) or not isinstance(binding.get("file"), str):
+            raise ValueError("metric binding needs file and pointer")
+        ref = binding["file"]
+        expected = {s["expected_sha256"] for s in node["sources"]
+                    if s["ref"] == ref and s.get("expected_sha256")}
+        label = str(metric.get("name")) + " · " + ref + "#" + str(binding.get("pointer", ""))
+        try:
+            if len(expected) != 1 or ref.startswith(".research-tree/nodes/"):
+                raise ValueError("expected exactly one pinned source")
+            path = (repo / ref).resolve()
+            path.relative_to(repo)
+            with path.open("rb") as f:
+                raw = f.read(METRIC_LIMIT + 1)
+            if len(raw) > METRIC_LIMIT or hashlib.sha256(raw).hexdigest() not in expected:
+                raise ValueError("oversized or changed source")
+            actual = json_scalar(json.loads(raw.decode("utf-8-sig")), binding["pointer"])
+            if not numeric(actual) or not numeric(metric["value"]) or actual != metric["value"]:
+                node["monitor_warnings"].append("metric mismatch · " + label)
+        except (OSError, ValueError, TypeError, KeyError, IndexError):
+            node["monitor_warnings"].append("unverified metric binding · " + label)
+
+
+def verify_gate_rules(model, by_id, warnings):
+    ops = {"<=": operator.le, "<": operator.lt, ">=": operator.ge, ">": operator.gt, "==": operator.eq}
+    for gate in model["governance"].get("gates", []):
+        if "test" not in gate:
+            continue
+        rule = gate["test"]
+        if (not isinstance(rule, dict) or not numeric(rule.get("threshold"))
+                or rule.get("op") not in ops or rule.get("node") not in gate.get("nodes", [])
+                or not all(isinstance(rule.get(k), str) and rule[k].strip() for k in ("name", "unit", "protocol", "scope"))):
+            raise ValueError("invalid numeric gate test: " + gate["id"])
+        node = by_id[rule["node"]]
+        matches = [m for m in node["metrics"] if all(m.get(k) == rule[k] for k in ("name", "unit", "protocol", "scope"))]
+        if len(matches) != 1 or not matches[0].get("binding") or not numeric(matches[0]["value"]) or node["monitor_warnings"]:
+            warnings.append(node["id"] + " · unverified gate · " + gate["id"])
+            continue
+        value = matches[0]["value"]
+        passed = ops[rule["op"]](value, rule["threshold"])
+        if gate["state"] in ("passed", "failed") and passed != (gate["state"] == "passed"):
+            warnings.append(node["id"] + " · gate mismatch · " + gate["id"] + " · " +
+                            "{} {} {} {}".format(value, rule["op"], rule["threshold"], rule["unit"]))
+
+
 def read_progress(node, repo, meta):
     if meta.get("progress"):
         spec = meta["progress"]
@@ -221,18 +297,7 @@ def read_progress(node, repo, meta):
             path = repo / src["ref"]
             if path.stat().st_size > METRIC_LIMIT:
                 raise ValueError("请指向小于 2 MiB 的指标汇总")
-            value = obj(path)
-            for part in pointer.split("/")[1:]:
-                key = part.replace("~1", "/").replace("~0", "~")
-                if isinstance(value, list):
-                    if not re.fullmatch(r"0|[1-9]\d*", key):
-                        raise ValueError("invalid JSON array index")
-                    value = value[int(key)]
-                else:
-                    value = value[key]
-            if isinstance(value, (list, dict)):
-                raise ValueError("指标须指向一个标量")
-            json.dumps(value, allow_nan=False)
+            value = json_scalar(obj(path), pointer)
         except (OSError, ValueError, IndexError, KeyError, TypeError):
             value = "暂无可读取数值"
             node["monitor_warnings"].append("指标暂不可读取 " + src["ref"] + "#" + pointer)
@@ -431,6 +496,8 @@ def load(repo, git_limit=None, proposed=None):
         n["ready_results"] = bool(progress.get("expected") and progress["count"] >= progress["expected"])
         # Confirmed evidence uses file content. Live metrics stay outside the editorial version.
         n["evidence_files"] = {}
+        if n["origin"] == "record" and isinstance(n["metrics"], list):
+            verify_bound_metrics(n, repo)
         claims = {s["ref"] for s in claim_sources(n)}
         final = n["ready_results"] or n["status"] in ("completed", "failed", "blocked", "unreviewed")
         for src in node_sources(n):
@@ -531,6 +598,33 @@ def localized(model, repo, lang=None, briefs=None, upgrade=None):
     return model
 
 
+def withdrawal_index(nodes, warnings=None, en=False):
+    """Index exact, unique claim references. Never infer a withdrawal from chronology."""
+    counts, result = {}, {}
+    for n in nodes:
+        for row in n.get("held", []):
+            key = row.get("id")
+            if key is None:
+                continue
+            ref = n["id"] + "#" + key
+            counts[ref] = counts.get(ref, 0) + 1
+            if warnings is not None and (not ID.fullmatch(key) or counts[ref] == 2):
+                warnings.append(n["id"] + (" · Invalid or duplicate claim ID " if en else
+                                           " · 无效或重复的主张 ID ") + ref)
+    for n in nodes:
+        for row in n.get("retracted", []):
+            ref = row.get("target", "")
+            if "#" not in ref:
+                continue  # Old records can cite a node, without selecting an individual claim.
+            if counts.get(ref) != 1 or not ID.fullmatch(ref.partition("#")[2]):
+                if warnings is not None:
+                    warnings.append(n["id"] + (" · Unknown or ambiguous claim " if en else
+                                               " · 撤回目标不存在或不唯一 ") + ref)
+                continue
+            result.setdefault(ref, []).append({"by": n["id"], "reason": row.get("reason", "")})
+    return result
+
+
 def validate(model):
     nodes = model["nodes"]
     en = model.get("lang") == "en"
@@ -544,6 +638,7 @@ def validate(model):
     from landscape import validate_layers
     warnings, children, degrees = [], {k: [] for k in by_id}, {}
     validate_layers(model, by_id, warnings)
+    withdrawal_index(nodes, warnings, en)
     for n in nodes:
         i = n["id"]
         for row in n.get("retracted", []):
@@ -551,6 +646,8 @@ def validate(model):
             if target and target.partition("#")[0] not in by_id:
                 warnings.append(i + (" · Unknown retraction target " if en else " · 未知撤回目标 ") + target)
         acceptance = n.get("acceptance", {})
+        if acceptance.get("state") == "accepted" and (not n["revision"].strip() or not acceptance.get("revision", "").strip()):
+            warnings.append(i + (" · Accepted without a version pair" if en else " · 已验收但节点或验收记录缺少版本"))
         if (acceptance.get("state") == "accepted" and n["revision"] and "revision" in acceptance
                 and acceptance["revision"] != n["revision"]):
             warnings.append(i + (" · Acceptance revision does not match current revision" if en else " · 验收版本与当前版本不一致"))
@@ -590,6 +687,7 @@ def validate(model):
                 not s["ref"].startswith(".research-tree/nodes/") for s in node_sources(n)):
             warnings.append(i + (" · This finding currently cites only its own record. Add independent evidence when available" if en
                                  else " · 当前结论依据为节点自述，可补充独立证据文件"))
+    verify_gate_rules(model, by_id, warnings)
     ready = deque(k for k in by_id if degrees[k] == 0)
     visited = 0
     while ready:

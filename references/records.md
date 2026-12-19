@@ -124,9 +124,23 @@ python3 "$TREE" --repo . --lang zh sync
 
 ## 分项结论、验收和治理
 
-在原生节点的元数据中，`held` 和 `retracted` 是数组，可写字符串或含 `text`、`sources` 的对象。保留项可加 `id` 和 `scope`，撤回项可加 `reason` 与 `target`，例如 `packed#launch`。检查器验证目标节点存在，具体条目仍需人工核对。用 `revise packed --id limit --title "Restrict scope"` 新建修订，原节点保留。用 `explain limit --json` 核对双向关系。
+在原生节点的元数据中，`held` 和 `retracted` 是数组，可写字符串或含 `text`、`sources` 的对象。可引用的保留项需要本节点内唯一的 `id`，可加 `scope`。撤回项可加 `reason` 与 `target`，例如 `packed#launch`。严格检查会报告不存在或不唯一的分项。只写节点 ID 不自动撤回任何分项。用 `revise packed --id limit --title "Restrict scope"` 新建修订，原节点保留。
 
-`acceptance` 对象以 `state` 记录工程验收，可选 `unknown`、`pending`、`accepted`、`rejected`、`stale`，可加 `revision`、`scope`、`sources`。已通过的版本与节点版本不一致会触发检查警告。来源可用 `{"path":"reports/audit.md","sha256":"…"}`，将省略号换成文件的 64 位小写十六进制摘要。
+`explain packed --json` 保留历史字段 `held`，同时提供 `not_explicitly_withdrawn` 和 `withdrawn_hereafter`。后者列出明确指向该条目的撤回节点与原因。文本输出和阅读器单独标出这些历史主张。它记录的是撤回行为，不判断其正确性。新证据重新支持同一判断时，给新版本另建主张 ID。相互冲突的修订仍需人工裁决。
+
+`acceptance` 对象以 `state` 记录工程验收，可选 `unknown`、`pending`、`accepted`、`rejected`、`stale`，可加 `revision`、`scope`、`sources`。已通过时，节点和验收版本须同时存在且一致，否则检查警告。来源可用 `{"path":"reports/audit.md","sha256":"…"}`，将省略号换成文件的 64 位小写十六进制摘要。
+
+### 固定读数的可选检查
+
+在原生节点的静态数值指标中增加 `"binding":{"file":"results/replay.json","pointer":"/cold_ms"}`。同一文件必须在节点的 `sources` 中声明并固定 SHA-256。检查器按 JSON Pointer 读取最多 2 MiB 的 UTF-8 JSON，要求数值完全相同。先在汇总文件里统一精度和单位。无绑定的旧指标仍按原逻辑处理。
+
+若某门槛仅依赖这一项读数，可在该门槛中添加以下对象作为 `test` 字段。示例见 examples/atlas。指向的节点须在该门槛的 nodes 中，名称、协议、范围和单位共同定位唯一读数。
+
+```json
+{"node":"cold","name":"P95","unit":"ms","protocol":"trace-A","scope":"cold","op":"<=","threshold":150}
+```
+
+比较符支持 <、<=、>、>= 和 ==。记录为 passed 或 failed 而实测判断相反时发出警告。无法核验读数、节点有监控告警或匹配不唯一时同样提示复核。`check --strict` 在这些警告下退出 2。检查器不改写裁决，也没有检查未声明的文字、复合条件、统计等效性或单位换算。跨 Windows 盘符生成页面时，附件仅显示仓库相对路径。放在同一盘可以直接点击。
 
 `.research-tree/project.json` 中的 `governance` 可包含四组数组。
 

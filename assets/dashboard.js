@@ -295,13 +295,14 @@ function details(animate=true) {
 function sourceChips(b,sources,report,touched=new Set()){
     for(const s of sources){
       const missing=s.exists===false;
-      const link=el(missing?"div":"a",null,"source");
-      if(!missing){link.href=s.href;link.target="_blank";link.rel="noreferrer noopener";}
+      const link=el(missing||!s.href?"div":"a",null,"source");
+      if(!missing&&s.href){link.href=s.href;link.target="_blank";link.rel="noreferrer noopener";}
       const block=el("span",s===report?t.report+" · "+s.ref.split("/").pop():s.label);
       if(touched.has(s.ref))block.prepend(t.updated+" · ");
       const mismatch=s.expected_sha256&&s.sha256!==s.expected_sha256;
       const state=missing?t.missing:mismatch?t.mismatch:s.external?t.external:s.sha256?"SHA-256 · "+s.sha256.slice(0,12):t.unhashed;
       block.append(el("small",state,missing||mismatch?"red":""));
+      if(!missing&&!s.href)block.append(el("small",t.otherDrive+" · "+s.ref));
       link.title=[s.ref,s.sha256].filter(Boolean).join(" · ");
       link.append(block);b.append(link);
     }
@@ -322,8 +323,21 @@ function nodeLinks(area,ids=[]){
   }
 }
 function claims(article,n){
+  const withdrawn=r=>r.id&&info.withdrawals?.[n.id+"#"+r.id];
+  const past=(n.held||[]).filter(withdrawn);
+  if(past.length){
+    const area=section(article,t.withdrawnLater,"withdrawn callout bad");
+    for(const r of past){
+      area.append(el("del",r.text));
+      for(const hit of withdrawn(r)){
+        if(hit.reason)area.append(el("p",hit.reason));
+        nodeLinks(area,[hit.by]);
+      }
+      sourceChips(area,r.sources);
+    }
+  }
   for(const key of ["held","retracted","acceptance"]){
-    const rows=key==="acceptance"?(n.acceptance?[n.acceptance]:[]):n[key];
+    const rows=key==="held"?(n.held||[]).filter(r=>!withdrawn(r)):key==="acceptance"?(n.acceptance?[n.acceptance]:[]):n[key];
     if(!rows?.length)continue;
     const area=section(article,t[key],key+" callout "+({held:"em",retracted:"bad",acceptance:""})[key]);
     for(const r of rows){
@@ -1140,6 +1154,7 @@ function setMode(key){
   input.value=key==="field"?field.query:stageQuery;
   const switched=(key==="tree")!==(mode==="tree");
   mode=key;listLimit=100;viewport.scrollTop=0;viewport.scrollLeft=0;render();
+  if(mode==="tree"){lastWidth=viewport.clientWidth;lastHeight=viewport.clientHeight;}
   if(switched)revealTree();
 }
 function openReview(key){
@@ -1163,7 +1178,13 @@ input.oninput=applyFilters;
 let lastWidth,lastHeight;
 new ResizeObserver(()=>{
   const width=viewport.clientWidth,height=viewport.clientHeight;
-  if(mode==="tree"&&(width!==lastWidth||height!==lastHeight))render();
+  if(mode==="tree"&&(width!==lastWidth||height!==lastHeight)){
+    const focused=document.activeElement?.closest(".node")?.dataset.id;
+    const prior=priorFocus?.closest(".node")?.dataset.id;
+    render();
+    if(prior&&graphNodes.has(prior))priorFocus=graphNodes.get(prior);
+    if(focused)graphNodes.get(focused)?.focus({preventScroll:true});
+  }
   if(mode!=="tree"&&width!==lastWidth)stageMap();
   lastWidth=width;lastHeight=height;
 }).observe(viewport);

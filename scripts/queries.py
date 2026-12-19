@@ -6,7 +6,7 @@ from pathlib import Path
 from changes import digest
 from handoff import handoff_summary, reconcile
 from overview import overview
-from tree_data import EN_SECTIONS, SECTIONS, load, localized, node_sources, validate
+from tree_data import EN_SECTIONS, SECTIONS, load, localized, node_sources, validate, withdrawal_index
 
 
 def read_handoff_readonly(repo, model, briefs=None):
@@ -119,6 +119,14 @@ def explain_node(repo, node_id, depth=2, direction="both", lang=None, briefs=Non
     if node_id not in nodes:
         raise ValueError("unknown node: " + node_id)
     node = nodes[node_id]
+    withdrawals = withdrawal_index(model["nodes"])
+    retained, withdrawn = [], []
+    for claim in node.get("held", []):
+        hits = withdrawals.get(node_id + "#" + claim.get("id", ""))
+        if hits:
+            withdrawn.append(dict(claim, withdrawals=hits))
+        else:
+            retained.append(claim)
     up, down = ({k: [] for k in nodes} for _ in range(2))
     for key, row in nodes.items():
         for edge in row["parents"]:
@@ -130,6 +138,7 @@ def explain_node(repo, node_id, depth=2, direction="both", lang=None, briefs=Non
         "record": {k: node[k] for k in ("id", "title", "stage", "status", "outcome", "origin",
                                          "revision", "metrics", "parents", "work_version", *SECTIONS)},
         "held": node.get("held", []), "retracted": node.get("retracted", []), "acceptance": node.get("acceptance"),
+        "not_explicitly_withdrawn": retained, "withdrawn_hereafter": withdrawn,
         "evidence": [evidence(node, src) for src in node_sources(node)],
         "gates": [g for g in model["governance"].get("gates", []) if node_id in g.get("nodes", [])],
         "landscape": [e for e in (model["landscape"] or {}).get("entries", []) if node_id in e.get("related_nodes", [])],
@@ -161,7 +170,12 @@ def format_explanation_markdown(explanation, lang="zh"):
     group("修订对象", "Revises", x["revises"])
     group("后续修订", "Revised by", x["revised_by"])
     for key, zh, english in (("held", "保留主张", "Held claims"), ("retracted", "撤回主张", "Retracted claims")):
-        group(zh, english, (" · ".join(r[k] for k in ("target", "text", "scope", "reason") if r.get(k)) for r in x[key]))
+        rows = x.get("not_explicitly_withdrawn", x[key]) if key == "held" else x[key]
+        group(zh, english, (" · ".join(r[k] for k in ("target", "text", "scope", "reason") if r.get(k)) for r in rows))
+    if x.get("withdrawn_hereafter"):
+        group("已被撤回的历史主张", "Withdrawn historical claims",
+              (" · ".join(filter(None, (r["id"], r["text"], hit["by"], hit["reason"])))
+               for r in x["withdrawn_hereafter"] for hit in r["withdrawals"]))
     if x["acceptance"]:
         group("验收", "Acceptance", [x["acceptance"]["state"]])
     for side, zh, english in (("upstream", "上游", "Upstream"), ("downstream", "下游待复核", "Downstream review")):

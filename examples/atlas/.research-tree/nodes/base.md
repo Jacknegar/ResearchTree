@@ -17,6 +17,7 @@
     {
       "name": "P95",
       "value": 120,
+      "binding": {"file": "results/replay.json", "pointer": "/warm_ms/base"},
       "unit": "ms",
       "protocol": "trace-A",
       "scope": "warm"

@@ -17,7 +17,7 @@ from queries import (check_project, explain_node, format_explanation_markdown, i
 from handoff import handoff, handoff_summary, queue, reconcile
 from overview import overview, markdown
 from tree_data import (EN_SECTIONS, OUTCOMES, SECTIONS, STATUSES, git, load, localized, local_url,
-                       node_sources, origin_digest, sections, validate)
+                       node_sources, origin_digest, sections, validate, withdrawal_index)
 from mutate import encoded, ensure_config, mutate, render_lock, show, write_file
 
 SKILL = Path(__file__).resolve().parents[1]
@@ -113,6 +113,9 @@ def sync(repo, out, lang=None, briefs=None, managed=False, state=None, git_limit
         model = localized(load(repo, git_limit), repo, lang, briefs, upgrade=write_file if managed else None)
         model["warnings"] = validate(model)
         info = overview(model)
+        withdrawals = withdrawal_index(model["nodes"])
+        if withdrawals:
+            info["withdrawals"] = withdrawals
         for node in model["nodes"]:
             for src in node_sources(node):
                 src["href"] = local_url(src, repo, out.parent)
@@ -400,6 +403,11 @@ def main():
 
 
 if __name__ == "__main__":
+    if sys.platform == "win32":
+        # Keep redirected JSON and Markdown UTF-8 even for python -E on a GBK host.
+        for stream in (sys.stdin, sys.stdout, sys.stderr):
+            if hasattr(stream, "reconfigure") and not stream.isatty():
+                stream.reconfigure(encoding="utf-8", errors=stream.errors)
     try:
         main()
     except KeyboardInterrupt:
