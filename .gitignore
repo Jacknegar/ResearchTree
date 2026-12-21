@@ -1,3 +1,14 @@
 __pycache__/
 *.py[cod]
 /dist/
+/runtime/
+/.work/
+/.research-tree/
+*.log
+/.env
+/.env.*
+/.codex/
+/.claude/
+/.cursor/
+/.gemini/
+/.agents/

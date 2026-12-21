@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="generator" content="yanji-route/v1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>研迹 · 研究树</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142f27;--muted:#54695e;--green:#135d47;--pine:#0e3b2e;--lime:#c6f26a;--pale:#ebf4df;--line:#dbe1d7;--peach:#ffe4d4;--rust:#933e16;--mono:Consolas,"SFMono-Regular",monospace}
+body{margin:0;background:#eef1e9;color:var(--ink);font:14px/1.55 "Microsoft YaHei UI","PingFang SC",sans-serif}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;text-align:left}
+button:hover{color:var(--green)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #5075cf;outline-offset:2px}
+small,.hint{font-size:12px;color:var(--muted)}
+code,time,.num{font:13px var(--mono)}
+h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+header{background:#fcfdf9;border-bottom:1px solid var(--line)}
+.bar,main{width:min(1430px,93%);margin:auto}
+.bar,.brand,.switch,.tabs,.row,.cell,.report-head,.file,.summary,.stat,.key{display:flex;align-items:center}
+.bar{min-height:64px;gap:18px}
+.brand{gap:9px;font-size:20px;font-weight:800;white-space:nowrap;letter-spacing:.05em}
+.brand svg{width:35px;height:35px}
+.brand small{letter-spacing:.1em;font:600 12px var(--mono)}
+h1{font-size:15px;font-weight:500;padding-left:18px;border-left:1px solid var(--line)}
+.stamp{margin-left:auto;white-space:nowrap;color:var(--muted);font-size:12px}
+.bar button{display:flex;align-items:center;gap:9px;background:#eaf0e5;border-radius:20px;padding:6px 12px;font:13px var(--mono);max-width:36%;overflow-wrap:anywhere}
+.bar button svg{flex-shrink:0}
+.bar b{color:var(--green)}
+.summary{gap:16px;justify-content:space-between;padding:23px 0}
+.summary h2{font-size:clamp(21px,2vw,29px);line-height:1.4;letter-spacing:-.02em}
+.summary p{margin-top:5px;color:var(--muted);font-size:14px}
+.switch{gap:3px;flex-shrink:0;background:#dee5da;border-radius:12px;padding:4px}
+.switch button,.tabs button{display:flex;align-items:center;justify-content:center;white-space:nowrap;font-size:13px;font-weight:600;padding:9px 13px;border-radius:9px;color:var(--muted)}
+.switch button.on{background:var(--pine);color:white;box-shadow:0 1px 4px #103b2e30}
+.switch button:not(.on):hover,.tabs button:hover,.link:hover{background:#f1f5ed}
+.num{font-size:12px;margin-left:7px}
+.switch button.on .num{color:var(--lime)}
+main{padding-bottom:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(370px,1fr);align-items:start;gap:18px}
+.panel{overflow:hidden;background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 4px 14px #233d2706}
+.row,.tabs{min-height:56px;gap:12px;flex-wrap:wrap;padding:9px 20px;border-bottom:1px solid var(--line)}
+.row strong{margin-right:auto;font-size:15px}
+.stat{gap:12px;margin-right:auto;white-space:nowrap}
+.stat code{font-weight:600}
+.meter{display:flex;gap:3px}
+.meter i{width:6px;height:14px;background:#e0e6dd;border-radius:2px}
+.meter .done{background:#367b5a}
+.meter .rejected{background:#e79765}
+.key{gap:12px}
+.dot{display:inline-block;height:8px;width:8px;background:#438063;border-radius:50%;margin:0 5px 1px 0}
+.dot.red{background:#ed8d50}
+.dot.idle{background:white;border:1px dashed var(--muted)}
+#scroll{overflow:auto;max-height:max(540px,calc(100vh - 238px));background-color:#f9fbf6;background-image:radial-gradient(#d6dfd3 .9px,transparent 1px);background-size:16px 16px}
+#forest{position:relative;padding:18px 28px;min-height:280px;display:flex;flex-direction:column;gap:17px}
+#paths{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+.layer{display:flex;justify-content:center;gap:36px}
+.cell{position:relative;width:calc((100% - 36px)/2);max-width:355px;min-height:38px;padding:7px 12px;gap:11px;border:1px solid #bfcec0;border-radius:11px;background:#fff;line-height:1.45;box-shadow:0 2px 4px #173b2810;overflow-wrap:anywhere}
+.layer .cell:only-child{width:66%;max-width:375px}
+.cell span{font-size:14px;font-weight:600;flex:1}
+.cell code{color:#46735a;font-size:11px}
+.cell i,.state{font:normal 11px "Microsoft YaHei UI",sans-serif;white-space:nowrap;padding:4px 8px;background:#e5f2df;color:#28603e;border-radius:20px}
+.cell.bad{background:#fff5ee;border-color:#eeac82}
+.bad i,.state.bad{color:var(--rust);background:var(--peach)}
+.cell.wait{border-style:dashed;border-color:#9aaca7;background:#f5f7f2}
+.wait i,.state.wait{background:#e6ebe4;color:var(--muted)}
+.cell.busy{border-color:#9ab9d4}
+.busy i,.state.busy{background:#e8f0fa;color:#375580}
+.cell:hover{border-color:var(--green);box-shadow:0 0 0 3px #23543b15}
+.cell.selected{background:var(--pine);color:white;border-color:var(--pine);box-shadow:0 0 0 3px #b6dca8,0 5px 10px #16403514}
+.cell.selected i{background:var(--lime);color:var(--pine)}
+.cell.bad.selected{background:#7b3417;border-color:#7b3417;box-shadow:0 0 0 3px #f4b68e}
+.cell.bad.selected i{background:var(--peach);color:var(--rust)}
+.cell.selected code{color:white}
+.cell.commit{width:100%!important;max-width:100%!important}
+.cell.commit code{font-size:12px}
+.cell span small{display:block;font-size:11px;font-weight:400;margin-top:3px;color:var(--muted)}
+.cell.selected span small{color:#cee0cb}
+#forest.expanded{gap:29px;padding:25px 34px}
+.expanded .cell{padding:11px 15px;min-height:64px}
+.expanded .cell code{align-self:flex-start;line-height:20px}
+.tabs{padding:0 14px;gap:3px}
+.tabs button{height:55px;position:relative;border-radius:0}
+.tabs button.on{color:var(--pine)}
+.tabs button.on:after{content:"";position:absolute;bottom:0;left:12px;right:12px;height:3px;background:var(--green)}
+.tabs .num{background:#edf2e8;border-radius:5px;padding:1px 6px}
+.tabs [data-tab="bad"] .num{background:var(--peach);color:var(--rust)}
+#side{padding:21px 24px;overflow-wrap:anywhere}
+.report-head{gap:10px;color:var(--muted);font-size:12px;flex-wrap:wrap}
+#side h2{font-size:21px;line-height:1.4;margin:10px 0 12px}
+#side h3{font-size:12px;color:var(--green);margin:17px 0 5px;letter-spacing:.05em}
+#side p{font-size:14px;line-height:1.7;white-space:pre-line}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:12px;background:var(--pine);color:var(--lime);padding:15px 18px;border-radius:13px;margin-top:15px}
+.metrics b{display:block;font:600 27px/1.3 var(--mono);letter-spacing:-.04em}
+.metrics span{font:14px var(--mono);margin-left:5px}
+.metrics small{color:#e1eedc}
+.metrics.negative b{color:#ffbd90}
+.metrics .protocol{grid-column:1/-1;color:#d0dece;border-top:1px solid #ffffff28;padding-top:8px;font-size:11px}
+.link{display:block;width:100%;border-top:1px solid #e4ebe6;padding:9px 4px}
+.link b,.link small{display:block}
+.link b{font-weight:600;font-size:14px}
+.link small{margin:3px 0}
+.link span{display:block;color:var(--muted);font-size:13px;line-height:1.65}
+.relations{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:12px}
+.relations strong{font-size:12px;color:var(--green)}
+.relations button{font-size:12px;font-weight:500;padding:5px 8px;border-radius:6px;background:#f0f4eb;overflow-wrap:anywhere}
+.relations button:hover{background:#e1f1ce}
+details{padding:12px 0 0;margin-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+summary{cursor:pointer}
+details code{display:block;margin-top:6px;overflow-wrap:anywhere;white-space:pre-wrap}
+.warning{color:#915319}
+#files{background:white}
+.file{gap:10px;font-size:13px;border-bottom:1px solid #edf1ee;padding:10px 18px}
+.file code{white-space:pre-wrap;overflow-wrap:anywhere;flex:1}
+.file b{min-width:68px;font-weight:500;color:var(--green)}
+.file em{font-size:12px;color:var(--muted);font-style:normal}
+input{width:min(175px,100%);padding:5px 9px;border-radius:6px;border:1px solid var(--line)}
+.empty{padding:36px 20px;color:var(--muted)}
+footer{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;margin-top:11px;font-size:12px;color:var(--muted)}
+@media(max-width:1100px){
+ .layout{grid-template-columns:minmax(0,1.45fr) minmax(327px,1fr);gap:12px}
+ #forest,#forest.expanded{padding-inline:15px}.layer{gap:16px}.cell,.expanded .cell{width:calc(50% - 8px);gap:7px;padding:7px}
+ .tabs{padding-inline:8px}.tabs button{padding:6px 8px}.meter{display:none}
+ .switch button{padding:8px 10px}
+}
+@media(max-width:870px){
+ .layout{display:block}.layout>aside{margin-top:12px}
+ .summary{display:block;padding:14px 0}.summary h2{font-size:20px}.switch{margin-top:12px;width:fit-content}
+ .bar{gap:9px;flex-wrap:wrap;padding:10px 0}.stamp,.brand small{display:none}.bar button{margin-left:auto}
+ h1{padding-left:10px;font-size:15px}.row{padding-inline:12px}.row strong{font-size:13px}
+ #scroll{max-height:none}
+}
+@media(max-width:560px){
+ .cell:not(.commit),.expanded .cell{flex-direction:column;align-items:flex-start;gap:3px;padding:7px 9px}
+ .cell:not(.commit) code{display:none}.cell span{font-size:13px}
+ .layer .cell:only-child:not(.commit){width:91%;flex-direction:row;align-items:center;gap:7px}
+ .cell.commit{flex-wrap:wrap}.cell.commit i{display:none}
+ .bar button code,.bar button svg{display:none}.row,.key,.stat{gap:6px}#side{padding:16px}
+ .bar{gap:6px}.bar h1{flex:1;font-size:13px}.brand{font-size:17px}.brand svg{width:29px}
+ .switch{width:100%;justify-content:space-between}.switch button{font-size:12px;padding:8px 7px}
+ .tabs button{font-size:12px;padding-inline:6px}
+ .expanded .cell{min-height:46px}#forest.expanded{gap:20px;padding-block:15px}
+}
+@media print{#scroll{max-height:none;overflow:visible}.cell{break-inside:avoid}body{print-color-adjust:exact}.layout{display:block}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+<rect width="64" height="64" rx="17" fill="#0e3b2e"/>
+<path d="M21 16v32m0-5c0-17 22-5 22-25" stroke="#eef1e9" stroke-width="4" stroke-linecap="round"/>
+<circle cx="21" cy="16" r="5" fill="#eef1e9"/><circle cx="21" cy="48" r="5" fill="#eef1e9"/><circle cx="43" cy="17" r="7" fill="#c6f26a"/>
+</svg>研迹<small>YANJI</small></div>
+<h1 id="title"></h1><span class="stamp" id="stamp"></span><button id="head" data-view="git"></button>
+</div></header>
+<main>
+<section class="summary"><div><h2 id="headline"></h2><p id="summary"></p></div><nav class="switch" id="views" aria-label="查看范围"></nav></section>
+<div class="layout">
+<section class="panel"><div id="caption" class="row"></div>
+<div id="scroll"><div id="forest"></div><div id="files" hidden></div></div></section>
+<aside class="panel" id="info"><nav id="tabs" class="tabs" aria-label="报告分类"></nav>
+<div id="side" aria-live="polite"></div></aside>
+</div>
+<footer><span id="foot"></span><span>本地快照 · 再次运行研迹即可更新</span></footer>
+</main>
+<script id="data" type="application/json">__ROUTE_DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const d=JSON.parse($("data").textContent),g=d.git,git=g.commits||[],files=g.changes||[];
+const tree=d.nodes,head=git.find(n=>n.revision===g.head)||git.at(-1);
+const focus=tree.find(n=>n.id===d.focus)||tree.find(n=>n.status==="running")||tree.at(-1);
+const fail=n=>n.outcome==="negative"||n.status==="failed";
+const result=n=>!fail(n)&&n.status==="completed"&&Boolean(n.observation||n.metrics.length);
+const labels={completed:"完成",running:"进行中",planned:"计划",paused:"暂停",blocked:"受阻",failed:"失败",unreviewed:"待整理"};
+const label=n=>n.date|| (n.status==="failed"?"失败":n.outcome==="negative"?"负结果":n.outcome==="mixed"?"混合结果":labels[n.status]);
+const tone=n=>fail(n)?"bad":n.date?"commit":n.status==="completed"?"":n.status==="running"?"busy":"wait";
+const block=(k,v)=>v?"<h3>"+esc(k)+"</h3><p>"+esc(v)+"</p>":"";
+const pill=(k,text,value,on,attr)=>'<button data-'+attr+'="'+k+'" aria-pressed="'+on+'" class="'+(on?"on":"")+'">'+text+
+ (value==null?"":'<span class="num">'+value+'</span>')+'</button>';
+const ref=(n,caption="",excerpt="")=>'<button class="link" data-node="'+esc(n.id)+'">'+
+ (caption?'<small>'+esc(caption)+'</small>':"")+'<b>'+esc(n.title)+' ↗</b>'+(excerpt?'<span>'+esc(excerpt)+'</span>':"")+'</button>';
+const historyText=g.upstream?g.upstream+(g.delta?" · 领先 "+g.delta.split(" ")[0].slice(1)+" / 落后 "+g.delta.split(" ")[1].slice(1):""):"未设置上游分支";
+let mode=tree.some(n=>!["discovered","git"].includes(n.origin))?"tree":git.length?"git":tree.length?"tree":"work";
+const selected={tree:focus?.id,git:head?.id};
+let rows=[],index,ordered=[],buttons=new Map();
+$("title").textContent=d.title;document.title=d.title+" · 研迹";
+$("stamp").textContent="快照　"+d.at.slice(0,16).replace("T"," ");
+$("head").hidden=!!g.error;
+$("head").innerHTML="<svg width=14 height=16 viewBox=\"0 0 16 18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"><path d=\"M4 5v8m0-1c0-5 8-1 8-7\"/><circle cx=4 cy=3 r=2 /><circle cx=4 cy=15 r=2 /><circle cx=12 cy=3 r=2 /></svg><b>"+esc(g.branch)+"</b><code>"+esc(head?.revision.slice(0,7)||"尚无提交")+"</code>";
+function levels(){
+ const byLevel=[],depth=new Map(),children=new Map(),queue=[];
+ for(const n of rows){
+   if(!n.parents.length)queue.push(n);
+   for(const e of n.parents){if(!children.has(e.id))children.set(e.id,[]);children.get(e.id).push(n)}
+ }
+ const counts=new Map(rows.map(n=>[n.id,n.parents.length]));
+ for(const n of queue){
+   const level=n.parents.reduce((x,e)=>Math.max(x,depth.get(e.id)+1),0);
+   depth.set(n.id,level);(byLevel[level]??=[]).push(n);
+   for(const child of children.get(n.id)||[]){
+     counts.set(child.id,counts.get(child.id)-1);
+     if(!counts.get(child.id))queue.push(child)
+   }
+ }
+ return byLevel
+}
+function connect(){
+ if(mode==="work"||!$("paths"))return;
+ const box=$("forest").getBoundingClientRect(),points=new Map(),seen=new Set([selected[mode]]);
+ for(const n of ordered.slice().reverse())if(seen.has(n.id))for(const e of n.parents)seen.add(e.id);
+ for(const [id,b] of buttons){
+   const r=b.getBoundingClientRect();
+   points.set(id,{x:r.left-box.left+r.width/2,t:r.top-box.top,b:r.bottom-box.top})
+ }
+ let svg="";
+ for(const n of rows)for(const e of n.parents){
+   const a=points.get(e.id),b=points.get(n.id);if(!a||!b)continue;
+   const y=(a.b+b.t)/2,edge=a.x<box.width/2?8:box.width-8;
+   const path=b.t-a.b>34?"M"+a.x+" "+a.b+"v8H"+edge+"V"+(b.t-8)+"H"+b.x+"V"+b.t:
+     "M"+a.x+" "+a.b+"C"+a.x+" "+(y+5)+" "+b.x+" "+(y-5)+" "+b.x+" "+b.t;
+   svg+='<path d="'+path+'" stroke="'+(fail(n)?"#cb7057":seen.has(n.id)?"#37836b":"#97aaa3")+'"'+
+     (tone(n)==="wait"?' stroke-dasharray="4 3"':"")+'/>'
+ }
+ $("paths").innerHTML=svg
+}
+function drawTree(){
+ const groups=levels(),width=groups.reduce((max,x)=>Math.max(max,x.length),1);
+ ordered=groups.flat();buttons.clear();
+ const expanded=mode==="tree"&&groups.length<=6;
+ $("forest").classList.toggle("expanded",expanded);
+ const line=n=>{
+   if(!expanded)return "";
+   const m=n.metrics?.[0];
+   const extra=[n.stage,m&&m.name+" "+m.value+(m.unit?" "+m.unit:"")].filter(Boolean);
+   return extra.length?"<small>"+esc(extra.join(" · "))+"</small>":""
+ };
+ $("forest").style.minWidth=width>2?width*220+"px":"";
+ let i=0;
+ $("forest").innerHTML='<svg id="paths" aria-hidden="true" fill="none" stroke-width="1.8" stroke-linejoin="round"></svg>'+
+ (rows.length?groups.map(group=>'<div class="layer">'+group.map(n=>
+   '<button class="cell '+tone(n)+'" data-node="'+esc(n.id)+'"><code>'+(n.date?n.revision.slice(0,7):String(++i).padStart(2,"0"))+
+   '</code><span>'+esc(n.title)+line(n)+'</span><i>'+esc(label(n))+'</i></button>').join("")+'</div>').join(""):
+   '<p class="empty">'+esc(mode==="git"?g.error||"此分支还没有提交。":"尚无研究报告。在项目的 .research-tree/nodes/ 下保存研究节点，或打开 Git 历史。")+'</p>');
+ for(const b of $("forest").querySelectorAll("button"))buttons.set(b.dataset.node,b)
+}
+function select(id,reveal=false){
+ selected[mode]=id;
+ for(const [key,b] of buttons){b.classList.toggle("selected",key===id);b.setAttribute("aria-pressed",key===id)}
+ connect();report("current");
+ const b=buttons.get(id);
+ if(!b)return;
+ if(matchMedia("(max-width:870px)").matches){
+   if(reveal)$("info").scrollIntoView({block:"start"})
+ }else{
+   const r=b.getBoundingClientRect(),v=$("scroll").getBoundingClientRect();
+   if(r.bottom>v.bottom||r.top<v.top)$("scroll").scrollTop+=r.top-v.top-v.height/2+r.height/2;
+   if(r.left<v.left||r.right>v.right)$("scroll").scrollLeft+=r.left-v.left-v.width/2+r.width/2
+ }
+}
+function report(tab){
+ const n=index.get(selected[mode]),isTree=mode==="tree",good=ordered.filter(result),bad=ordered.filter(fail);
+ $("tabs").innerHTML=pill("current",isTree?"节点报告":"提交详情",null,tab==="current","tab")+
+  (isTree?pill("good","成果",good.length,tab==="good","tab")+pill("bad","失败与负结果",bad.length,tab==="bad","tab"):"");
+ if(tab!=="current"){
+   const list=tab==="bad"?bad:good;
+   $("side").innerHTML='<p class="hint">'+(tab==="bad"?"保留执行失败与不支持预期的实验。":"已完成且记录了观察或指标的节点。")+'</p>'+
+     (list.map(r=>ref(r,label(r)+" · "+r.stage,r.observation||r.reason||r.issue)).join("")||'<p class="empty">尚无此类记录。</p>');
+   return
+ }
+ if(!n){$("side").innerHTML='<p class="hint">暂无可展示的记录。</p>';return}
+ const relations={follows:"延续",revises:"修正",tests:"验证",replicates:"复现",branches:"分支",merges:"汇合"};
+ const jump=(node,note)=>isTree?'<button data-node="'+esc(node.id)+'" title="'+esc(note)+'">'+esc(node.title)+' ↗</button>':ref(node,note);
+ const parents=n.parents.map(e=>jump(index.get(e.id),isTree?relations[e.kind]:"父提交")).join("");
+ const children=rows.filter(x=>x.parents.some(e=>e.id===n.id)).map(x=>jump(x,label(x))).join("");
+ const links=(name,content)=>!content?"":isTree?'<div class="relations"><strong>'+name+'</strong>'+content+'</div>':"<h3>"+name+"</h3>"+content;
+ const warnings=d.warnings.filter(w=>w.startsWith(n.id+" ·"));
+ const entries=n.metrics||[];
+ const protocols=[...new Set(entries.map(m=>m.protocol||""))];
+ const metrics=entries.length?'<div class="metrics '+(fail(n)?"negative":"")+'">'+entries.map(m=>
+   '<div><small>'+esc(m.name)+'</small><b>'+esc(m.value)+'<span>'+esc(m.unit)+'</span></b>'+
+   (protocols.length>1?'<small>'+esc(m.protocol)+'</small>':"")+'</div>').join("")+
+   (protocols.length===1&&protocols[0]?'<small class="protocol">'+esc(protocols[0])+'</small>':"")+'</div>':"";
+ $("side").innerHTML='<div class="report-head"><span class="state '+tone(n)+'">'+esc(label(n))+'</span>'+
+ esc(n.stage||n.refs||"")+(isTree&&n.id===d.focus?'　· 当前焦点':"")+'</div><h2>'+esc(n.title)+'</h2>'+
+ block("研究问题",n.question)+block(fail(n)?"失败或负结果":"观察结果",n.observation)+metrics+block("原因",n.reason)+
+ block("决定与下一步",n.decision)+block("未解问题",n.issue)+block("经验",n.lesson)+block("原文",n.text)+
+ block("版本",n.revision)+block("更早的父提交",(n.outside||[]).join("\n"))+
+ (warnings.length?'<details class="warning"><summary>需复核 · '+warnings.length+' 条证据提示</summary>'+warnings.map(w=>'<code>'+esc(w)+'</code>').join("")+'</details>':"")+
+ (n.files?.length?'<details><summary>来源文件 · '+n.files.length+'</summary>'+n.files.map(x=>'<code>'+esc(x)+'</code>').join("")+'</details>':"")+
+ links("后续去向",children)+links("从何而来",parents)
+}
+function work(){
+ const staged=files.filter(f=>!f.conflict&&!"?.".includes(f.xy[0])).length;
+ const unstaged=files.filter(f=>!f.conflict&&!"?.".includes(f.xy[1])).length;
+ const fresh=files.filter(f=>f.xy==="??").length,conflicts=files.filter(f=>f.conflict).length;
+ $("caption").innerHTML='<strong>工作区 · '+files.length+' 个文件</strong><input aria-label="筛选文件" placeholder="筛选文件路径" id="query">';
+ const tags={M:"修改",A:"新增",D:"删除",T:"类型变化",R:"重命名",C:"复制"};
+ function filter(){
+   const q=$("query").value.toLowerCase();
+   $("files").innerHTML=files.filter(f=>(f.path+" "+(f.old||"")).toLowerCase().includes(q)).map(f=>{
+     const [a,b]=f.xy;
+     const state=f.conflict?"冲突":a==="?"?"未跟踪":a==="."?"未暂存":b==="."?"已暂存":"部分暂存";
+     return '<div class="file"><b>'+state+'</b><code>'+esc((f.old?f.old+" → ":"")+f.path)+'</code><em>'+esc(tags[b]||tags[a]||"")+'</em></div>'
+   }).join("")||'<p class="empty">'+esc(g.error||(q?"没有匹配的文件。":"工作区干净。"))+'</p>'
+ }
+ $("query").oninput=filter;filter();
+ $("tabs").innerHTML="<strong>本地变更</strong>";
+ $("side").innerHTML=g.error?esc(g.error):'<h2>'+esc(g.branch)+'</h2>'+block("当前版本",head?head.revision.slice(0,7)+" · "+head.title:"暂无提交")+
+  block("本地跟踪状态",historyText)+block("文件状态","已暂存 "+staged+"　未暂存 "+unstaged+"　未跟踪 "+fresh+"　冲突 "+conflicts)+
+  '<small>部分暂存的文件会同时计入前两项。总数按文件去重。</small>'
+}
+function view(k){
+ mode=k;rows=k==="tree"?tree:k==="git"?git:[]; index=new Map(rows.map(n=>[n.id,n]));
+ const research=k==="tree",changes=k==="work";
+ $("views").innerHTML=pill("tree","研究路线",tree.length,research,"view")+pill("git","Git 历史",git.length,k==="git","view")+pill("work","工作区",g.error?null:files.length,changes,"view");
+ $("headline").textContent=research?d.question||focus?.title||"研究路线":changes?"尚未提交的项目改动":"版本演进";
+ $("summary").textContent=research?d.summary||focus?.title||"根据项目中的研究记录绘制":g.error||[g.branch,historyText].join("　·　");
+ $("forest").hidden=changes;$("files").hidden=!changes;$("scroll").scrollTop=0;$("scroll").scrollLeft=0;
+ $("foot").textContent=research?"连线来自研究记录 · 点击节点查阅报告"+(d.warnings.length?" · "+d.warnings.length+" 条证据提示":""):
+   g.error?"当前快照仅含本地项目记录":changes?"来自 git status · 已排除当前输出文件":"按真实父提交绘制 · 最多 "+g.limit+" 条本地可见提交";
+ if(changes){work();return}
+ const meter=tree.length<=20?'<span class="meter" aria-hidden="true">'+levels().flat().map(n=>'<i class="'+(fail(n)?"rejected":n.status==="completed"?"done":"")+'"></i>').join("")+'</span>':"";
+ $("caption").innerHTML=research?'<div class="stat"><strong>完成进度</strong><code>'+tree.filter(n=>n.status==="completed").length+' / '+tree.length+'</code>'+meter+'</div><div class="key"><small><i class="dot"></i>完成</small><small><i class="dot red"></i>失败或负结果</small><small><i class="dot idle"></i>待完成</small></div>':
+ '<strong>Git 提交关系</strong><small>从早到晚 · '+git.length+' 条</small>';
+ drawTree();select(selected[k])
+}
+document.addEventListener("click",event=>{
+ const b=event.target.closest("button");if(!b)return;
+ const a=b.dataset;
+ if(a.view)view(a.view);else if(a.tab)report(a.tab);else if(a.node)select(a.node,true)
+});
+new ResizeObserver(connect).observe($("forest"));
+view(mode);
+</script>
+</body></html>

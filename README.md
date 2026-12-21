@@ -1,103 +1,109 @@
+<div align="center">
+
+<img src="docs/images/yanji.svg" width="64" alt="研迹标志">
+
 # 研迹 · Yanji
 
-在换人、换会话或准备汇报时，从一个项目中找回当前进度、分支为什么出现、哪些尝试汇合过，以及哪条证据改变了决定。
+**把实验路线、失败原因和代码进度放进一张能点开的研究树。**
 
-本地 Python 工具 + Agent Skill + 单文件离线阅读器。运行核心只用 Python 3.8+ 标准库。没有常驻服务、浏览器依赖包或模型 API。Git 可选。支持中文和英文界面。
+一个离线 HTML　·　Python 标准库　·　无需模型、账号或常驻服务
 
-## 一分钟体验
+[**下载交互 Demo**](https://github.com/Jacknegar/ResearchTree/raw/refs/heads/main/demo/index.html)　·　[**快速开始**](#快速开始)　·　[记录第一次实验](#记录第一次实验)　·　[下载源码 ZIP](https://github.com/Jacknegar/ResearchTree/archive/refs/heads/main.zip)
 
-在源码根目录运行下面的命令，再打开生成的 `yanji-demo.html`。示例是虚构的离线搜索优化项目，能用来查看合并、修正和负结果。
+[![研迹实拍，搜索优化的两条实验路线在分词缓存与增量索引处汇合，右侧显示耗时和召回率](docs/images/route.png)](demo/index.html)
 
-```sh
-python3 scripts/research_tree.py --repo examples/search sync --out yanji-demo.html
-```
+</div>
 
-同一份 HTML 包含两页，按 `1`、`2` 切换。按 `/` 搜索，按 `T` 切换明暗主题。
+## 先看一次失败
 
-- **01 项目全谱系与研究记录分类**。点“缓存”阶段，展开“缓存热门查询”，核对它如何执行完成却得到负结果。可以按阶段和结果筛选、查看指标矩阵或对照交接变化。
-- **02 项目工作树与迭代路线**。从“缓存热门查询”沿修正关系找到“只缓存分词结果”，再看它如何与增量索引汇合。打开“视图工具”可以聚焦路径、切换方向、缩放或开启缩略导航。下方可读关键转折、证据和各阶段的下一步。
+为什么最后只缓存分词结果？在 [Demo](demo/index.html) 里点橙色的 **缓存热门查询**，再点报告下的 **只缓存分词结果**，最后进入 **合并索引与分词缓存**。
 
-第一页的彩色分组来自记录的阶段。第二页的箭头只使用已有的上游关系。选中节点后可展开原始材料，按 Esc 关闭弹窗或回到树图。[阅读器操作说明](references/visual.md)
+| 这次尝试 | P95 延迟 | 接下来的决定 |
+| --- | ---: | --- |
+| 基线 | 1000 ms | 把索引和缓存分开测 |
+| 缓存整页 | 1150 ms | 保留负结果，缩小缓存范围 |
+| 只缓存分词 | 820 ms | 与增量索引合并 |
+| 两条路线汇合 | 520 ms | 预热后召回率不变，冷启动还要复测 |
 
-### 第四轮功能演示 · 文献与工作双页图谱
+这是[公开示例](examples/search)中的虚构实验。上图和下图都是研迹实际运行的浏览器截图。Demo 另含一个为演示创建的 Git 仓库快照，可以查看 6 条提交、一次合并和 4 个未提交的文件。
 
-```sh
-python3 scripts/research_tree.py --repo examples/atlas sync --out yanji-atlas.html
-python3 scripts/research_tree.py --repo examples/atlas explain limit --json
-```
+[下载单文件 Demo](https://github.com/Jacknegar/ResearchTree/raw/refs/heads/main/demo/index.html) 后用浏览器打开。若看到 HTML 源码，请另存为 `yanji.html`，或解压源码 ZIP 后双击 `demo/index.html`。只看 Demo 无需 Python。
 
-打开 `yanji-atlas.html`，筛选“我方工作”，选择 **Warm-only correction**，从关联工作进入修订节点。对照保留的预热结果和撤回的冷启动结论，再点门槛下的情景预览。文献、人物和读数均为合成示例。可在 `sync` 前加 `--lang en`。
+<details>
+<summary><b>展开实拍 · 为什么缓存反而变慢了？</b></summary>
 
-第四轮支持文献矩阵与跨分支关系、双向工作链接、分项撤回、版本验收和治理情景。可用 `project show` 和 `landscape list` 查阅配置，编辑前用 `--dry-run` 核对差异。详见[记录格式](references/records.md)。
+![负结果报告，显示延迟上升、待验证的解释和后续修正](docs/images/negative.png)
 
-## 体验第二次接手
+</details>
 
-```sh
-python3 examples/review.py /path/to/new-demo
-python3 scripts/research_tree.py --repo /path/to/new-demo changes
-```
+<details>
+<summary><b>展开实拍 · 两个 Git 分支如何合并？</b></summary>
 
-脚本只在新目录中模拟两次阅读和一次确认。打开其中的 `review.html`，点击“变化”里的“沿树查看变化”，核对冷启动复测为什么导致暂停发布。这个虚构案例里执行已完成，P95 从 910 ms 变为 1240 ms，结果为负，关联下游的低内存验证仍在计划中。单独点击“关键节点导读”可以从起点依次查看分流、负结果、修正和汇合。大图可用缩略导航拖动视口。
+![按真实父提交关系绘制的示例仓库历史](docs/images/history.png)
 
-## 读取自己的项目
+</details>
 
-```sh
-TREE=/path/to/ResearchTree/scripts/research_tree.py
-PROJECT=/path/to/project
-python3 "$TREE" --repo "$PROJECT" inspect
-python3 "$TREE" --repo "$PROJECT" changes --json
-python3 "$TREE" --repo "$PROJECT" scan --json
-python3 "$TREE" --repo "$PROJECT" sync --out /path/outside/project.html
-```
+## 快速开始
 
-`inspect` 输出 Markdown 交接简报。加 `--json` 可取回节点、全部关系、摘要与告警。`changes` 单独读取确认后的净变化，没有确认基线时会说明。以上命令不在来源项目中创建记录。页面会嵌入节点、报告预览和相关数值变化，证据文件通过相对路径打开。页面可以离线阅读，单独转发 HTML 不会带走所有附件。分享前检查私有内容与文件路径。
+生成自己的研究树需要 **Python 3.8+**。要看提交和未提交改动，还需要在本机安装 **Git**。无需运行 `pip install`。
 
-已有本地 Git 仓库可以直接查看真实提交树。取最近的 120 次可达提交，读取 HEAD、本地分支和已存在的远程跟踪引用，不执行网络同步。
+### Windows
 
-```sh
-python3 "$TREE" --repo "$PROJECT" sync --git 120 --out /path/outside/commits.html
-```
+1. [下载源码 ZIP](https://github.com/Jacknegar/ResearchTree/archive/refs/heads/main.zip) 并解压。
+2. 双击 [Choose-Project.cmd](Choose-Project.cmd) 选择自己的项目根目录，或把项目文件夹拖到 [Open-Yanji.cmd](Open-Yanji.cmd) 上。
+3. 浏览器会打开生成的 HTML。以后再运行一次就能更新。
 
-Git 模式需指定仓库顶层，窗口范围 1 至 5000。窗口以外的父提交会标记。Git 模式保留手工节点和指定清单，替代通用文档发现。提交按真实父关系连接，均标为待整理。合并提交只能说明代码历史。研究判断需要实验记录或验收依据。
+### macOS、Linux 或终端
 
-## 持续跟踪
-
-以下操作写入项目的 `.research-tree/`。先建立里程碑，发生重要变化时追加记录。
+在终端里执行下面的命令。最后一行换成自己的项目根目录。Windows 上可将 `python3` 换成 `python`。
 
 ```sh
-python3 "$TREE" --repo "$PROJECT" init --title "搜索时延" --question "能否降低冷启动开销？"
-python3 "$TREE" --repo "$PROJECT" add --id base --title "固定对照" --status completed
-python3 "$TREE" --repo "$PROJECT" add --id index --title "增量索引" --link branches:base --status running
-python3 "$TREE" --repo "$PROJECT" add --id cache --title "分词缓存" --link branches:base --status planned
-python3 "$TREE" --repo "$PROJECT" add --id combined --title "组合验证" --link merges:index --link merges:cache
-python3 "$TREE" --repo "$PROJECT" start
+git clone https://github.com/Jacknegar/ResearchTree.git
+cd ResearchTree
+python3 -B scripts/launch.py examples/search
+python3 -B scripts/launch.py "/path/to/your-project"
 ```
 
-打开 `.research-tree/index.html`。直接编辑 `.research-tree/nodes/*.md` 中的进度和观察，再执行 `sync`。当前判断变了就新增带 `--link revises:旧ID` 的节点，保留原记录。用 `--source results/summary.json --pin` 绑定本地文件 SHA-256。输出变化需要人工解释，研迹不能据此判断因果。
-
-- 项目摘要可在 [project.json 示例](examples/search/.research-tree/project.json) 中查看。`summary`、`focus`、`next` 分别指定摘要、打开的节点和下一步。未指定时从执行状态、图结构和记录提取。已完成数只统计执行状态。
-- `check` 检查结构并显示警告。`check --strict` 在缺文件、摘要不符、无内容指纹等情形下返回 2。结构、参数或读取错误返回非零。对照差值仅在单位兼容、对照条件明确且一致时计算。工具不会证明实验有效。
-- `start` 显示交接变化。读完后可用 `ack <snapshot>` 设置共享阅读基线。之后用 `changes` 查看新增、移出、状态和结果变化、同一记录的原始数值对照、已变更证据和关联下游。只有显式确认才推进基线。页面的“交接摘要”支持复制或保存 Markdown。
-- `watch --interval 60` 在前台定时更新文件，Ctrl+C 停止。页面独立选择是否自动重读。关闭终端后网页保留最后生成的快照。
-- `--lang en` 放在子命令之前，只切换读者界面和已有简报，不翻译原始材料。
-
-## 在 Agent 中使用
-
-完整安装请保留 `SKILL.md`、`scripts/`、`assets/` 等文件。直接用 CLI 无须安装 Skill。
+默认写入研迹目录下的 `dist/`，终端会打印文件位置。只读查看无需在目标项目安装任何东西。想固定输出路径或在服务器生成，可以运行下面这条命令，再把 HTML 拷到本地打开。
 
 ```sh
-python3 scripts/install.py --package dist/yanji.zip
+python3 -B scripts/launch.py "/path/to/your-project" --out dist/my-project.html --no-open
 ```
 
-解压后将 `yanji/` 放到客户端技能目录。在新对话中输入 `$yanji 接手当前目录，先只读查看进度和未解问题`。已有旧版单文件技能可以继续做文字接手，使用完整界面需要这份新版安装包。安装脚本保护已有不同版本。[安装说明](references/install.md) · [节点与证据](references/records.md) · [界面与交互](references/visual.md)
+| 打开后看哪里 | 数据从哪里来 |
+| --- | --- |
+| **Git 历史** | 普通仓库可直接查看。按本地父提交绘制最近 200 条以内的记录，包含分叉和合并。上游进度依据本地引用，研迹不会执行 `git fetch`。 |
+| **工作区** | 来自 `git status`。筛选文件路径，查看已暂存、未暂存、未跟踪和冲突。 |
+| **研究路线** | 读取项目中的研究节点和报告。点节点查指标、原因、后续决定和证据提示。没有 Git 也能查看研究记录。 |
 
-## 工程检查
+研迹只在生成时读取本地文件。浏览器刷新会重读这份快照。**Git 能告诉你改了什么，实验结论和分支关系要由项目记录提供。** 研迹不会从提交标题猜测研究动机，也不会读取 AI 聊天记录。
+
+## 记录第一次实验
+
+可以先在空目录试一遍。在研迹源码目录中运行下列命令，把 `../my-study` 换成你的**已有**实验目录。前两条命令会在目标目录的 `.research-tree/nodes/` 下创建两份可编辑的 Markdown，请把示例数值换成实测值。
 
 ```sh
-python3 -B -m unittest discover -s tests -v
-node tests/browser.cjs
+python3 -B scripts/research_tree.py --repo "../my-study" add --id baseline --title "建立基线" --status completed --observation "预热后 P95 为 1000 ms"
+python3 -B scripts/research_tree.py --repo "../my-study" add --id cache --title "尝试整页缓存" --link branches:baseline --status completed --outcome negative --observation "P95 升至 1150 ms" --reason "缓存淘汰的开销还未单独测量" --decision "下一步只缓存分词结果"
+python3 -B scripts/launch.py "../my-study"
 ```
 
-第二条为可选的开发检查，需要现有 Playwright 和 Chromium，可通过 `CHROMIUM_PATH` 指定可执行文件。浏览器用例检查离线运行、路径聚焦、搜索、指标换算、对照限制、主题和窄屏交互。安装包不会携带测试依赖。
+实验跑完也可能得到负结果。这里的 `completed` 表示执行完成，`negative` 表示结果没有支持预期。点 **失败与负结果** 就能找到它。
 
-当前版本面向个人本地项目。论文解析、远程 URL 抓取和云端 Agent 服务尚未接入。[四个相关开源项目的源码审阅与产品取舍](docs/source-review.md)
+这个最小示例只有文字记录，页面会提示缺少独立证据。有实测文件时，可在创建节点的命令末尾加 `--source results/summary.json`，路径相对项目根目录。要记录一次修正，用 `--link revises:cache`。合并路线时可重复写 `--link merges:节点ID`。
+
+也可以参考 [Markdown 节点](examples/search/.research-tree/nodes/03-cache.md) 和 [项目配置](examples/search/.research-tree/project.json) 直接编辑文件。在配置中设置 `focus` 指定默认节点，设置 `"discover": false` 关闭自动发现材料。详见[记录格式](references/records.md)。
+
+### 交给 AI 助手
+
+把下面这段发给能访问两个目录的编程助手，替换两处路径即可。
+
+> 请从「研迹源码目录」运行 `python -B scripts/launch.py "我的项目根目录" --no-open`。返回生成的 HTML 路径。只读项目，保留报告里的负结果和未验证项。如果缺少研究记录，请说明缺少什么，不要根据代码猜实验结论。
+
+[可选 Skill 安装](references/install.md) · [完整阅读器](references/visual.md) · [重新生成公开 Demo](examples/build_demo.py)
+
+## 分享前检查
+
+生成的 HTML 自带数据，可能包含本地文件名、分支名、提交标题、实验指标和报告内容。先检查再分享。只想公开示例时，直接使用仓库里的 `demo/index.html`。请将自己的报告、项目元数据和生成目录按需加入目标项目的 `.gitignore`。
+
+页面配色参考 [Stringers · Lime Runway](https://stringers.io/styles/cards/lime-runway.md)，README 的展示方式参考 [Stringers](https://github.com/komako-workshop/stringers)。
