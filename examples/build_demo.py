@@ -66,6 +66,7 @@ def build(repo):
     (repo / "sample.json").write_bytes((repo / "sample.json").read_bytes().rstrip()+b"\n\n")
     (repo / "cold-queries.txt").write_text("search\n", encoding="utf8")
     data = snapshot(repo, ROOT / "demo/index.html")
+    data["demo"] = True
     data["at"] = DATE + "10T12:00:00+00:00"
     if data["warnings"] or len(data["git"].get("commits", [])) != 6:
         raise ValueError("unexpected demo data")

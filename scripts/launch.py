@@ -3,6 +3,7 @@
 
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -44,9 +45,21 @@ $picker.Dispose()
         raise ValueError("Pass a folder as the first argument to launch.py") from exc
 
 
-def main():
+def output_dir():
+    """Keep installed reports out of the target repository and package directory."""
+    base = os.environ.get("YANJI_OUTPUT_DIR")
+    if base:
+        return Path(base).expanduser()
+    if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
+        return Path(os.environ["LOCALAPPDATA"]) / "Yanji" / "reports"
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "yanji"
+
+
+def main(installed=False):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("folder", nargs="?", help="project directory (default: folder picker)")
+    ap.add_argument("--version", action="version", version="yanji 0.1.0")
+    ap.add_argument("--json", action="store_true", help="print the output path and counts without opening a browser")
     ap.add_argument("--no-open", action="store_true")
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
@@ -58,17 +71,26 @@ def main():
         ap.error("Please select a folder")
     suffix = hashlib.sha256(os.fsencode(str(repo))).hexdigest()[:12]
     name = "route.html" if repo == ROOT else "route-" + suffix + ".html"
-    out = args.out or ROOT / "dist" / name
+    out = args.out or (output_dir() if installed else ROOT / "dist") / name
     data = render(repo, out)
+    if args.json:
+        print(json.dumps(dict(path=str(out.resolve()), nodes=len(data["nodes"]), warnings=len(data["warnings"]),
+                              commits=len(data["git"].get("commits", [])), changes=len(data["git"].get("changes", [])),
+                              git_error=data["git"].get("error", ""))))
+        return
     print("{} · {} nodes · {} warnings".format(out.resolve(), len(data["nodes"]), len(data["warnings"])))
     if not args.no_open:
         webbrowser.open(out.resolve().as_uri())
 
 
-if __name__ == "__main__":
+def entry(installed=False):
     try:
-        main()
+        main(installed)
     except KeyboardInterrupt:
         pass
-    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
         sys.exit("Yanji: " + str(exc))
+
+
+if __name__ == "__main__":
+    entry()

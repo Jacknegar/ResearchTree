@@ -145,9 +145,34 @@ footer{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;margin
  .expanded .cell{min-height:46px}#forest.expanded{gap:20px;padding-block:15px}
 }
 @media print{#scroll{max-height:none;overflow:visible}.cell{break-inside:avoid}body{print-color-adjust:exact}.layout{display:block}}
+#tour{background:var(--pine);color:white}
+#tour>div{width:min(1430px,93%);display:flex;align-items:center;margin:auto;gap:14px;min-height:46px;font-size:13px}
+#tour b{color:var(--lime);font-weight:600}
+#tour nav{display:flex;gap:2px}
+#tour button,#tour a{padding:5px 10px;border-radius:7px;color:white}
+#tour button:hover,#tour button:focus-visible,#tour button[aria-pressed=true]{background:var(--lime);color:var(--pine)}
+#tour a{margin-left:auto;text-decoration:underline;text-underline-offset:4px}
+#back{display:none}
+@media(max-width:870px){
+ #tour>div{flex-wrap:wrap;padding:6px 0 9px;gap:2px 8px}
+ #tour nav{width:100%;order:3;justify-content:space-between}
+ #tour a{padding-right:0}
+ #tour button{padding:5px 7px;border:1px solid #ffffff38;font-size:12px}
+ #back{display:block;padding:10px 16px 0;color:var(--green);font-size:13px}
+}
+@media print{#tour,#back{display:none}}
 </style>
 </head>
 <body>
+<section id="tour" hidden aria-label="示例导览"><div>
+ <b>体验一次实验复盘</b>
+ <nav aria-label="按步骤查看示例">
+  <button data-step="failure">1　看负结果</button>
+  <button data-step="fix">2　看修正</button>
+  <button data-step="merge">3　看合并</button>
+ </nav>
+ <a href="https://github.com/Jacknegar/ResearchTree#quick-start">用在我的项目 ↗</a>
+</div></section>
 <header><div class="bar">
 <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
 <rect width="64" height="64" rx="17" fill="#0e3b2e"/>
@@ -161,12 +186,12 @@ footer{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;margin
 <div class="layout">
 <section class="panel"><div id="caption" class="row"></div>
 <div id="scroll"><div id="forest"></div><div id="files" hidden></div></div></section>
-<aside class="panel" id="info"><nav id="tabs" class="tabs" aria-label="报告分类"></nav>
+<aside class="panel" id="info"><button id="back">↑ 返回图表</button><nav id="tabs" class="tabs" aria-label="报告分类"></nav>
 <div id="side" aria-live="polite"></div></aside>
 </div>
 <footer><span id="foot"></span><span>本地快照 · 再次运行研迹即可更新</span></footer>
 </main>
-<script id="data" type="application/json">{"at":"2026-05-10T12:00:00+00:00","focus":"06-merge","git":{"branch":"main","changes":[{"path":".research-tree/nodes/07-start.md","xy":"A."},{"path":".research-tree/nodes/08-memory.md","xy":"A."},{"path":"sample.json","xy":".M"},{"path":"cold-queries.txt","xy":"??"}],"commits":[{"date":"2026-05-04","id":"git-bc4398adb588b0265b25b2d808df1b961e4745fb","outside":[],"parents":[],"refs":"","revision":"bc4398adb588b0265b25b2d808df1b961e4745fb","title":"记录预热查询的基准延迟与召回率"},{"date":"2026-05-05","id":"git-5c0419e0466965c872721836ab39448faf6d378b","outside":[],"parents":[{"id":"git-bc4398adb588b0265b25b2d808df1b961e4745fb","kind":"follows"}],"refs":"","revision":"5c0419e0466965c872721836ab39448faf6d378b","title":"建立增量索引"},{"date":"2026-05-07","id":"git-9d0e36dc26c35089d686ebd253d993f01ed222dc","outside":[],"parents":[{"id":"git-5c0419e0466965c872721836ab39448faf6d378b","kind":"follows"}],"refs":"","revision":"9d0e36dc26c35089d686ebd253d993f01ed222dc","title":"核对索引刷新后的查询结果"},{"date":"2026-05-06","id":"git-f0413eaab59960f7b468d2aa4424c47e4eb36843","outside":[],"parents":[{"id":"git-bc4398adb588b0265b25b2d808df1b961e4745fb","kind":"follows"}],"refs":"","revision":"f0413eaab59960f7b468d2aa4424c47e4eb36843","title":"记录整页缓存引起的延迟上升"},{"date":"2026-05-08","id":"git-d8829ce0338249900d198ead9f3dbd16110a61d6","outside":[],"parents":[{"id":"git-f0413eaab59960f7b468d2aa4424c47e4eb36843","kind":"follows"}],"refs":"cache","revision":"d8829ce0338249900d198ead9f3dbd16110a61d6","title":"缩小缓存范围，只保留分词结果"},{"date":"2026-05-09","id":"git-4dc248aacd80b370ace1d1d5af029565d1c39547","outside":[],"parents":[{"id":"git-9d0e36dc26c35089d686ebd253d993f01ed222dc","kind":"merges"},{"id":"git-d8829ce0338249900d198ead9f3dbd16110a61d6","kind":"merges"}],"refs":"HEAD -> main","revision":"4dc248aacd80b370ace1d1d5af029565d1c39547","title":"合并索引和分词缓存，记录同条件下的指标"}],"delta":"","head":"4dc248aacd80b370ace1d1d5af029565d1c39547","limit":200,"upstream":""},"next":"先核对首次查询耗时，再检查低内存设备。此项目使用虚构数据。","nodes":[{"decision":"将索引构建和查询缓存分开测试。","files":["sample.json",".research-tree/nodes/01-base.md"],"id":"01-base","issue":"","lesson":"","metrics":[{"name":"P95","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/01-base/p95_ms","unit":"ms","value":1000},{"name":"Recall@10","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/01-base/recall_at_10","unit":"","value":0.92}],"observation":"同一批查询，记录第 95 百分位耗时与前十条召回率。","origin":"record","outcome":"unassessed","parents":[],"question":"","reason":"","revision":"","stage":"基线","status":"completed","title":"锁定搜索基线"},{"decision":"保留增量索引方案，检查索引刷新期间的结果。","files":["sample.json",".research-tree/nodes/02-index.md"],"id":"02-index","issue":"","lesson":"","metrics":[{"name":"P95","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/02-index/p95_ms","unit":"ms","value":680},{"name":"Recall@10","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/02-index/recall_at_10","unit":"","value":0.92}],"observation":"对相同查询，耗时降至 680 ms。","origin":"record","outcome":"supported","parents":[{"id":"01-base","kind":"branches"}],"question":"","reason":"","revision":"","stage":"索引","status":"completed","title":"构建增量索引"},{"decision":"暂停整页缓存，改测只缓存分词结果。","files":["sample.json",".research-tree/nodes/03-cache.md"],"id":"03-cache","issue":"","lesson":"","metrics":[{"name":"P95","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/03-cache/p95_ms","unit":"ms","value":1150},{"name":"Recall@10","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/03-cache/recall_at_10","unit":"","value":0.92}],"observation":"缓存淘汰期间第 95 百分位耗时升至 1150 ms。","origin":"record","outcome":"negative","parents":[{"id":"01-base","kind":"branches"}],"question":"","reason":"淘汰与回退开销是候选解释，尚未隔离。","revision":"","stage":"缓存","status":"completed","title":"缓存热门查询"},{"decision":"允许与分词缓存合并。","files":["sample.json",".research-tree/nodes/04-replay.md"],"id":"04-replay","issue":"","lesson":"","metrics":[{"name":"P95","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/04-replay/p95_ms","unit":"ms","value":660},{"name":"Recall@10","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/04-replay/recall_at_10","unit":"","value":0.92}],"observation":"重放查询时未观察到漏掉新文档的情况。","origin":"record","outcome":"supported","parents":[{"id":"02-index","kind":"tests"}],"question":"","reason":"","revision":"","stage":"索引","status":"completed","title":"重放更新请求"},{"decision":"将缓存范围限制在分词阶段。","files":["sample.json",".research-tree/nodes/05-tokens.md"],"id":"05-tokens","issue":"","lesson":"","metrics":[{"name":"P95","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/05-tokens/p95_ms","unit":"ms","value":820},{"name":"Recall@10","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/05-tokens/recall_at_10","unit":"","value":0.92}],"observation":"相同回放下耗时为 820 ms，整页缓存的负结果保留。","origin":"record","outcome":"supported","parents":[{"id":"03-cache","kind":"revises"}],"question":"","reason":"","revision":"","stage":"缓存","status":"completed","title":"只缓存分词结果"},{"decision":"保留两项改动，分别复查冷启动和低内存表现。","files":["sample.json",".research-tree/nodes/06-merge.md"],"id":"06-merge","issue":"","lesson":"","metrics":[{"name":"P95","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/06-merge/p95_ms","unit":"ms","value":520},{"name":"Recall@10","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/06-merge/recall_at_10","unit":"","value":0.92}],"observation":"同一回放下，P95 从 1000 ms 降到 520 ms。首次启动尚未覆盖。","origin":"record","outcome":"mixed","parents":[{"id":"04-replay","kind":"merges"},{"id":"05-tokens","kind":"merges"}],"question":"","reason":"","revision":"","stage":"集成","status":"completed","title":"合并索引与分词缓存"},{"decision":"核对首次查询耗时，未通过前不发布。","files":[".research-tree/nodes/07-start.md"],"id":"07-start","issue":"","lesson":"","metrics":[],"observation":"已准备独立的冷启动回放，最终汇总尚未生成。","origin":"record","outcome":"unassessed","parents":[{"id":"06-merge","kind":"replicates"}],"question":"","reason":"","revision":"","stage":"验收","status":"running","title":"冷启动复测"},{"decision":"等待低内存设备可用。","files":[".research-tree/nodes/08-memory.md"],"id":"08-memory","issue":"","lesson":"","metrics":[],"observation":"目标设备的回放尚未执行。","origin":"record","outcome":"unassessed","parents":[{"id":"06-merge","kind":"branches"}],"question":"","reason":"","revision":"","stage":"验收","status":"planned","title":"低内存设备验证"}],"question":"保持召回率，能把搜索延迟降到多低？","summary":"两条路线已合并。预热后 P95 从 1000 ms 降到 520 ms，冷启动仍待复测。","title":"离线搜索优化 · 模拟实验","warnings":[]}</script>
+<script id="data" type="application/json">{"at":"2026-05-10T12:00:00+00:00","demo":true,"focus":"06-merge","git":{"branch":"main","changes":[{"path":".research-tree/nodes/07-start.md","xy":"A."},{"path":".research-tree/nodes/08-memory.md","xy":"A."},{"path":"sample.json","xy":".M"},{"path":"cold-queries.txt","xy":"??"}],"commits":[{"date":"2026-05-04","id":"git-bc4398adb588b0265b25b2d808df1b961e4745fb","outside":[],"parents":[],"refs":"","revision":"bc4398adb588b0265b25b2d808df1b961e4745fb","title":"记录预热查询的基准延迟与召回率"},{"date":"2026-05-05","id":"git-5c0419e0466965c872721836ab39448faf6d378b","outside":[],"parents":[{"id":"git-bc4398adb588b0265b25b2d808df1b961e4745fb","kind":"follows"}],"refs":"","revision":"5c0419e0466965c872721836ab39448faf6d378b","title":"建立增量索引"},{"date":"2026-05-07","id":"git-9d0e36dc26c35089d686ebd253d993f01ed222dc","outside":[],"parents":[{"id":"git-5c0419e0466965c872721836ab39448faf6d378b","kind":"follows"}],"refs":"","revision":"9d0e36dc26c35089d686ebd253d993f01ed222dc","title":"核对索引刷新后的查询结果"},{"date":"2026-05-06","id":"git-f0413eaab59960f7b468d2aa4424c47e4eb36843","outside":[],"parents":[{"id":"git-bc4398adb588b0265b25b2d808df1b961e4745fb","kind":"follows"}],"refs":"","revision":"f0413eaab59960f7b468d2aa4424c47e4eb36843","title":"记录整页缓存引起的延迟上升"},{"date":"2026-05-08","id":"git-d8829ce0338249900d198ead9f3dbd16110a61d6","outside":[],"parents":[{"id":"git-f0413eaab59960f7b468d2aa4424c47e4eb36843","kind":"follows"}],"refs":"cache","revision":"d8829ce0338249900d198ead9f3dbd16110a61d6","title":"缩小缓存范围，只保留分词结果"},{"date":"2026-05-09","id":"git-4dc248aacd80b370ace1d1d5af029565d1c39547","outside":[],"parents":[{"id":"git-9d0e36dc26c35089d686ebd253d993f01ed222dc","kind":"merges"},{"id":"git-d8829ce0338249900d198ead9f3dbd16110a61d6","kind":"merges"}],"refs":"HEAD -> main","revision":"4dc248aacd80b370ace1d1d5af029565d1c39547","title":"合并索引和分词缓存，记录同条件下的指标"}],"delta":"","head":"4dc248aacd80b370ace1d1d5af029565d1c39547","limit":200,"upstream":""},"next":"先核对首次查询耗时，再检查低内存设备。此项目使用虚构数据。","nodes":[{"decision":"将索引构建和查询缓存分开测试。","files":["sample.json",".research-tree/nodes/01-base.md"],"id":"01-base","issue":"","lesson":"","metrics":[{"name":"P95","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/01-base/p95_ms","unit":"ms","value":1000},{"name":"Recall@10","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/01-base/recall_at_10","unit":"","value":0.92}],"observation":"同一批查询，记录第 95 百分位耗时与前十条召回率。","origin":"record","outcome":"unassessed","parents":[],"question":"","reason":"","revision":"","stage":"基线","status":"completed","title":"锁定搜索基线"},{"decision":"保留增量索引方案，检查索引刷新期间的结果。","files":["sample.json",".research-tree/nodes/02-index.md"],"id":"02-index","issue":"","lesson":"","metrics":[{"name":"P95","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/02-index/p95_ms","unit":"ms","value":680},{"name":"Recall@10","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/02-index/recall_at_10","unit":"","value":0.92}],"observation":"对相同查询，耗时降至 680 ms。","origin":"record","outcome":"supported","parents":[{"id":"01-base","kind":"branches"}],"question":"","reason":"","revision":"","stage":"索引","status":"completed","title":"构建增量索引"},{"decision":"暂停整页缓存，改测只缓存分词结果。","files":["sample.json",".research-tree/nodes/03-cache.md"],"id":"03-cache","issue":"","lesson":"","metrics":[{"name":"P95","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/03-cache/p95_ms","unit":"ms","value":1150},{"name":"Recall@10","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/03-cache/recall_at_10","unit":"","value":0.92}],"observation":"缓存淘汰期间第 95 百分位耗时升至 1150 ms。","origin":"record","outcome":"negative","parents":[{"id":"01-base","kind":"branches"}],"question":"","reason":"淘汰与回退开销是候选解释，尚未隔离。","revision":"","stage":"缓存","status":"completed","title":"缓存热门查询"},{"decision":"允许与分词缓存合并。","files":["sample.json",".research-tree/nodes/04-replay.md"],"id":"04-replay","issue":"","lesson":"","metrics":[{"name":"P95","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/04-replay/p95_ms","unit":"ms","value":660},{"name":"Recall@10","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/04-replay/recall_at_10","unit":"","value":0.92}],"observation":"重放查询时未观察到漏掉新文档的情况。","origin":"record","outcome":"supported","parents":[{"id":"02-index","kind":"tests"}],"question":"","reason":"","revision":"","stage":"索引","status":"completed","title":"重放更新请求"},{"decision":"将缓存范围限制在分词阶段。","files":["sample.json",".research-tree/nodes/05-tokens.md"],"id":"05-tokens","issue":"","lesson":"","metrics":[{"name":"P95","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/05-tokens/p95_ms","unit":"ms","value":820},{"name":"Recall@10","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/05-tokens/recall_at_10","unit":"","value":0.92}],"observation":"相同回放下耗时为 820 ms，整页缓存的负结果保留。","origin":"record","outcome":"supported","parents":[{"id":"03-cache","kind":"revises"}],"question":"","reason":"","revision":"","stage":"缓存","status":"completed","title":"只缓存分词结果"},{"decision":"保留两项改动，分别复查冷启动和低内存表现。","files":["sample.json",".research-tree/nodes/06-merge.md"],"id":"06-merge","issue":"","lesson":"","metrics":[{"name":"P95","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/06-merge/p95_ms","unit":"ms","value":520},{"name":"Recall@10","protocol":"replay-v1 · 1000 queries · warm","scope":"sample.json#/06-merge/recall_at_10","unit":"","value":0.92}],"observation":"同一回放下，P95 从 1000 ms 降到 520 ms。首次启动尚未覆盖。","origin":"record","outcome":"mixed","parents":[{"id":"04-replay","kind":"merges"},{"id":"05-tokens","kind":"merges"}],"question":"","reason":"","revision":"","stage":"集成","status":"completed","title":"合并索引与分词缓存"},{"decision":"核对首次查询耗时，未通过前不发布。","files":[".research-tree/nodes/07-start.md"],"id":"07-start","issue":"","lesson":"","metrics":[],"observation":"已准备独立的冷启动回放，最终汇总尚未生成。","origin":"record","outcome":"unassessed","parents":[{"id":"06-merge","kind":"replicates"}],"question":"","reason":"","revision":"","stage":"验收","status":"running","title":"冷启动复测"},{"decision":"等待低内存设备可用。","files":[".research-tree/nodes/08-memory.md"],"id":"08-memory","issue":"","lesson":"","metrics":[],"observation":"目标设备的回放尚未执行。","origin":"record","outcome":"unassessed","parents":[{"id":"06-merge","kind":"branches"}],"question":"","reason":"","revision":"","stage":"验收","status":"planned","title":"低内存设备验证"}],"question":"保持召回率，能把搜索延迟降到多低？","summary":"两条路线已合并。预热后 P95 从 1000 ms 降到 520 ms，冷启动仍待复测。","title":"离线搜索优化 · 模拟实验","warnings":[]}</script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -250,6 +275,7 @@ function drawTree(){
 }
 function select(id,reveal=false){
  selected[mode]=id;
+ if(d.demo)for(const b of $("tour").querySelectorAll("button"))b.setAttribute("aria-pressed",mode==="tree"&&steps[b.dataset.step]===id);
  for(const [key,b] of buttons){b.classList.toggle("selected",key===id);b.setAttribute("aria-pressed",key===id)}
  connect();report("current");
  const b=buttons.get(id);
@@ -323,18 +349,35 @@ function view(k){
  $("forest").hidden=changes;$("files").hidden=!changes;$("scroll").scrollTop=0;$("scroll").scrollLeft=0;
  $("foot").textContent=research?"连线来自研究记录 · 点击节点查阅报告"+(d.warnings.length?" · "+d.warnings.length+" 条证据提示":""):
    g.error?"当前快照仅含本地项目记录":changes?"来自 git status · 已排除当前输出文件":"按真实父提交绘制 · 最多 "+g.limit+" 条本地可见提交";
- if(changes){work();return}
+ if(changes){if(d.demo)for(const b of $("tour").querySelectorAll("button"))b.setAttribute("aria-pressed","false");work();return}
  const meter=tree.length<=20?'<span class="meter" aria-hidden="true">'+levels().flat().map(n=>'<i class="'+(fail(n)?"rejected":n.status==="completed"?"done":"")+'"></i>').join("")+'</span>':"";
  $("caption").innerHTML=research?'<div class="stat"><strong>完成进度</strong><code>'+tree.filter(n=>n.status==="completed").length+' / '+tree.length+'</code>'+meter+'</div><div class="key"><small><i class="dot"></i>完成</small><small><i class="dot red"></i>失败或负结果</small><small><i class="dot idle"></i>待完成</small></div>':
  '<strong>Git 提交关系</strong><small>从早到晚 · '+git.length+' 条</small>';
  drawTree();select(selected[k])
 }
+const steps={failure:"03-cache",fix:"05-tokens",merge:"06-merge"};
+function showStep(step,scroll){
+ if(!d.demo||!Object.hasOwn(steps,step))return;
+ if(mode!=="tree")view("tree");
+ select(steps[step],scroll);
+}
 document.addEventListener("click",event=>{
  const b=event.target.closest("button");if(!b)return;
  const a=b.dataset;
- if(a.view)view(a.view);else if(a.tab)report(a.tab);else if(a.node)select(a.node,true)
+ if(b.id==="back"){
+   window.scrollTo(0,0);
+   buttons.get(selected[mode])?.focus({preventScroll:true});
+ }else if(d.demo&&a.step){
+   showStep(a.step,true);
+   if(location.protocol==="https:"||location.protocol==="http:")history.replaceState(null,"","#"+a.step)
+ }else if(a.view)view(a.view);else if(a.tab)report(a.tab);else if(a.node)select(a.node,true)
 });
 new ResizeObserver(connect).observe($("forest"));
 view(mode);
+if(d.demo){
+ $("tour").hidden=false;
+ showStep(location.hash.slice(1),false);
+ window.addEventListener("hashchange",()=>showStep(location.hash.slice(1),true));
+}
 </script>
 </body></html>

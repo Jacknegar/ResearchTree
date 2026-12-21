@@ -6,56 +6,70 @@
 
 **把实验路线、失败原因和代码进度放进一张能点开的研究树。**
 
-一个离线 HTML　·　Python 标准库　·　无需模型、账号或常驻服务
+**[▶ 在线体验，不用下载](https://jacknegar.github.io/ResearchTree/)**　·　[Windows 免安装版](https://github.com/Jacknegar/ResearchTree/releases/latest/download/Yanji-Windows-x64.zip)　·　[命令行](#cli)　·　[Hermes Agent](#hermes)　·　[源码 ZIP](https://github.com/Jacknegar/ResearchTree/archive/refs/heads/main.zip)
 
-[**下载交互 Demo**](https://github.com/Jacknegar/ResearchTree/raw/refs/heads/main/demo/index.html)　·　[**快速开始**](#快速开始)　·　[记录第一次实验](#记录第一次实验)　·　[下载源码 ZIP](https://github.com/Jacknegar/ResearchTree/archive/refs/heads/main.zip)
-
-[![研迹实拍，搜索优化的两条实验路线在分词缓存与增量索引处汇合，右侧显示耗时和召回率](docs/images/route.png)](demo/index.html)
+<a href="https://jacknegar.github.io/ResearchTree/"><img src="docs/images/route.png" alt="点击在线体验研迹。两条实验路线在增量索引与分词缓存处汇合，右侧是耗时和召回率。"></a>
 
 </div>
 
-## 先看一次失败
+**先试 3 次点击**　从 [缓存变慢的负结果](https://jacknegar.github.io/ResearchTree/#failure) 出发，点「看修正」，再点「看合并」。P95 从 1150 ms 降到 820 ms，合并后是 520 ms。冷启动还没测，结论只适用于预热后的查询。
 
-为什么最后只缓存分词结果？在 [Demo](demo/index.html) 里点橙色的 **缓存热门查询**，再点报告下的 **只缓存分词结果**，最后进入 **合并索引与分词缓存**。
+在线 Demo 使用[虚构实验](examples/search)，含 8 个研究节点、6 条示例提交和 4 个工作区变更。无需登录或上传代码。想离线体验，解压源码 ZIP 后打开 `demo/index.html`。
 
-| 这次尝试 | P95 延迟 | 接下来的决定 |
-| --- | ---: | --- |
-| 基线 | 1000 ms | 把索引和缓存分开测 |
-| 缓存整页 | 1150 ms | 保留负结果，缩小缓存范围 |
-| 只缓存分词 | 820 ms | 与增量索引合并 |
-| 两条路线汇合 | 520 ms | 预热后召回率不变，冷启动还要复测 |
-
-这是[公开示例](examples/search)中的虚构实验。上图和下图都是研迹实际运行的浏览器截图。Demo 另含一个为演示创建的 Git 仓库快照，可以查看 6 条提交、一次合并和 4 个未提交的文件。
-
-[下载单文件 Demo](https://github.com/Jacknegar/ResearchTree/raw/refs/heads/main/demo/index.html) 后用浏览器打开。若看到 HTML 源码，请另存为 `yanji.html`，或解压源码 ZIP 后双击 `demo/index.html`。只看 Demo 无需 Python。
-
-<details>
-<summary><b>展开实拍 · 为什么缓存反而变慢了？</b></summary>
-
-![负结果报告，显示延迟上升、待验证的解释和后续修正](docs/images/negative.png)
-
-</details>
-
-<details>
-<summary><b>展开实拍 · 两个 Git 分支如何合并？</b></summary>
-
-![按真实父提交关系绘制的示例仓库历史](docs/images/history.png)
-
-</details>
+<a id="quick-start"></a>
 
 ## 快速开始
 
-生成自己的研究树需要 **Python 3.8+**。要看提交和未提交改动，还需要在本机安装 **Git**。无需运行 `pip install`。
+### Windows x64
 
-### Windows
+1. [下载便携包](https://github.com/Jacknegar/ResearchTree/releases/latest/download/Yanji-Windows-x64.zip) 并完整解压。包内已带 Python。
+2. 双击 **Yanji.cmd** 选择自己的项目根目录，也可以把文件夹拖到它上面。
+3. 浏览器打开报告，文件在解压目录的 `dist/`。下次重新运行即可更新。
 
-1. [下载源码 ZIP](https://github.com/Jacknegar/ResearchTree/archive/refs/heads/main.zip) 并解压。
-2. 双击 [Choose-Project.cmd](Choose-Project.cmd) 选择自己的项目根目录，或把项目文件夹拖到 [Open-Yanji.cmd](Open-Yanji.cmd) 上。
-3. 浏览器会打开生成的 HTML。以后再运行一次就能更新。
+本机装有 Git 才能读取提交与工作区。没有 Git 时仍能查看研究记录。[发行说明及 SHA-256 校验值](https://github.com/Jacknegar/ResearchTree/releases/latest)
 
-### macOS、Linux 或终端
+<a id="cli"></a>
 
-在终端里执行下面的命令。最后一行换成自己的项目根目录。Windows 上可将 `python3` 换成 `python`。
+### 命令行 · macOS、Linux 和 Windows
+
+已有 [uv](https://docs.astral.sh/uv/) 时，在项目根目录执行下面一行即可试用。末尾的 `.` 表示当前项目，也可以替换为带引号的目录路径。
+
+```sh
+uvx --from https://github.com/Jacknegar/ResearchTree/releases/download/v0.1.0/yanji_tree-0.1.0-py3-none-any.whl yanji .
+```
+
+经常使用可以安装 `yanji`。下载后本地生成报告，无需模型和后台服务。
+
+```sh
+uv tool install https://github.com/Jacknegar/ResearchTree/releases/download/v0.1.0/yanji_tree-0.1.0-py3-none-any.whl
+yanji .
+```
+
+- 只生成文件时运行 `yanji . --no-open --out report.html`。默认位置是系统用户缓存，终端会打印路径。明确指定的文件可能被 Git 跟踪，分享前请检查。
+- `yanji . --json` 只打印本机路径、数量和 Git 状态，不打开浏览器。
+- 命令找不到时，先运行 `uv tool update-shell` 再重新打开终端。用 `uv tool uninstall yanji-tree` 卸载，已生成的报告会保留。
+
+<a id="hermes"></a>
+
+### Hermes Agent
+
+在运行 Hermes 的同一台机器或容器中，先按上节安装 `yanji`，确认 `yanji --version` 可用。然后安装 [研迹 Skill](skills/yanji/SKILL.md)，按客户端提示审核来源。
+
+```sh
+hermes skills install Jacknegar/ResearchTree/skills/yanji
+hermes skills list
+```
+
+在 Hermes 对话里输入下面这句话。项目目录需要在 Hermes 所用的终端环境中可访问。
+
+> /yanji 为当前项目生成研究树。给我 HTML 路径、研究节点数和待核对项数量。
+
+Skill 调用 `yanji . --json`，不读取对话历史。报告保存在执行命令的机器上。远端运行时，需将 HTML 拷回自己的电脑打开。[Hermes 官方 Skill 指南](https://hermesagent.com/docs/user-guide/features/skills)
+
+<details>
+<summary><b>已有 Python？直接运行源码</b></summary>
+
+Python 3.8+ 标准库即可。下载源码 ZIP 解压或克隆仓库。Windows 上可用 `python` 代替 `python3`。
 
 ```sh
 git clone https://github.com/Jacknegar/ResearchTree.git
@@ -64,11 +78,11 @@ python3 -B scripts/launch.py examples/search
 python3 -B scripts/launch.py "/path/to/your-project"
 ```
 
-默认写入研迹目录下的 `dist/`，终端会打印文件位置。只读查看无需在目标项目安装任何东西。想固定输出路径或在服务器生成，可以运行下面这条命令，再把 HTML 拷到本地打开。
+源码版报告默认写入研迹的 `dist/`，可指定 `--out` 和 `--no-open`。Windows 上也可双击 `Choose-Project.cmd`。
 
-```sh
-python3 -B scripts/launch.py "/path/to/your-project" --out dist/my-project.html --no-open
-```
+</details>
+
+## 看懂一张研究树
 
 | 打开后看哪里 | 数据从哪里来 |
 | --- | --- |
@@ -80,7 +94,7 @@ python3 -B scripts/launch.py "/path/to/your-project" --out dist/my-project.html 
 
 ## 记录第一次实验
 
-可以先在空目录试一遍。在研迹源码目录中运行下列命令，把 `../my-study` 换成你的**已有**实验目录。前两条命令会在目标目录的 `.research-tree/nodes/` 下创建两份可编辑的 Markdown，请把示例数值换成实测值。
+这一步可选。请在[研迹源码](https://github.com/Jacknegar/ResearchTree/archive/refs/heads/main.zip)解压后的根目录运行下列命令，把 `../my-study` 换成你的**已有**实验目录。前两条命令会在目标目录的 `.research-tree/nodes/` 下创建两份可编辑的 Markdown，请把示例数值换成实测值。
 
 ```sh
 python3 -B scripts/research_tree.py --repo "../my-study" add --id baseline --title "建立基线" --status completed --observation "预热后 P95 为 1000 ms"
@@ -101,6 +115,15 @@ python3 -B scripts/launch.py "../my-study"
 > 请从「研迹源码目录」运行 `python -B scripts/launch.py "我的项目根目录" --no-open`。返回生成的 HTML 路径。只读项目，保留报告里的负结果和未验证项。如果缺少研究记录，请说明缺少什么，不要根据代码猜实验结论。
 
 [可选 Skill 安装](references/install.md) · [完整阅读器](references/visual.md) · [重新生成公开 Demo](examples/build_demo.py)
+
+<details>
+<summary><b>查看实际截图 · 失败报告和 Git 分支</b></summary>
+
+![失败节点的延迟、待验证的解释和后续修正](docs/images/negative.png)
+
+![两个分支按父提交关系汇合](docs/images/history.png)
+
+</details>
 
 ## 分享前检查
 
