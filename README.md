@@ -6,13 +6,15 @@
 
 **把实验路线、失败原因和代码进度放进一张能点开的研究树。**
 
-**[▶ 在线体验，不用下载](https://jacknegar.github.io/ResearchTree/)**　·　[Windows 免安装版](https://github.com/Jacknegar/ResearchTree/releases/latest/download/Yanji-Windows-x64.zip)　·　[命令行](#cli)　·　[Hermes Agent](#hermes)　·　[源码 ZIP](https://github.com/Jacknegar/ResearchTree/archive/refs/heads/main.zip)
+### [▶ 在线体验，不用下载](https://jacknegar.github.io/ResearchTree/)
+
+[Windows 免安装版](https://github.com/Jacknegar/ResearchTree/releases/latest/download/Yanji-Windows-x64.zip) · [命令行](#cli) · [Hermes](#hermes) · [源码](https://github.com/Jacknegar/ResearchTree/archive/refs/heads/main.zip)
 
 <a href="https://jacknegar.github.io/ResearchTree/"><img src="docs/images/route.png" alt="点击在线体验研迹。两条实验路线在增量索引与分词缓存处汇合，右侧是耗时和召回率。"></a>
 
 </div>
 
-**先试 3 次点击**　从 [缓存变慢的负结果](https://jacknegar.github.io/ResearchTree/#failure) 出发，点「看修正」，再点「看合并」。P95 从 1150 ms 降到 820 ms，合并后是 520 ms。冷启动还没测，结论只适用于预热后的查询。
+**为什么放弃了整页缓存？**　点 [看负结果](https://jacknegar.github.io/ResearchTree/#failure)，再点「看修正」和「看合并」。P95 从 1150 ms 降到 820 ms，合并后是 520 ms。冷启动还没测，结论只适用于预热后的查询。
 
 在线 Demo 使用[虚构实验](examples/search)，含 8 个研究节点、6 条示例提交和 4 个工作区变更。无需登录或上传代码。想离线体验，解压源码 ZIP 后打开 `demo/index.html`。
 
@@ -58,6 +60,12 @@ yanji .
 ```sh
 hermes skills install Jacknegar/ResearchTree/skills/yanji
 hermes skills list
+```
+
+若仓库路径解析超时，也可以用同一个文件的直接地址安装。两种方式选一种即可。
+
+```sh
+hermes skills install https://raw.githubusercontent.com/Jacknegar/ResearchTree/main/skills/yanji/SKILL.md
 ```
 
 在 Hermes 对话里输入下面这句话。项目目录需要在 Hermes 所用的终端环境中可访问。
