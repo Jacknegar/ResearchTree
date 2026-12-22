@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "yanji-tree"
-version = "0.1.0"
+version = "0.2.0"
 description = "Read local Git and research milestones as a single offline HTML tree."
 requires-python = ">=3.8"
 dependencies = []
@@ -21,6 +21,7 @@ only-include = ["yanji"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "scripts/launch.py" = "yanji/scripts/launch.py"
+"scripts/clients.py" = "yanji/scripts/clients.py"
 "scripts/route.py" = "yanji/scripts/route.py"
 "scripts/tree_data.py" = "yanji/scripts/tree_data.py"
 "scripts/landscape.py" = "yanji/scripts/landscape.py"
@@ -28,5 +29,5 @@ only-include = ["yanji"]
 "assets/route.html" = "yanji/assets/route.html"
 
 [tool.hatch.build.targets.sdist]
-include = ["/pyproject.toml", "/yanji/__init__.py", "/scripts/launch.py", "/scripts/route.py",
+include = ["/pyproject.toml", "/yanji/__init__.py", "/scripts/launch.py", "/scripts/clients.py", "/scripts/route.py",
            "/scripts/tree_data.py", "/scripts/landscape.py", "/scripts/mutate.py", "/assets/route.html"]

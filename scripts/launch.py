@@ -58,17 +58,31 @@ def output_dir():
 def main(installed=False):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("folder", nargs="?", help="project directory (default: folder picker)")
-    ap.add_argument("--version", action="version", version="yanji 0.1.0")
+    ap.add_argument("--version", action="version", version="yanji 0.2.0")
+    clients = ap.add_mutually_exclusive_group()
+    targets = "all or comma-separated codex,claude,antigravity,agy,dsh"
+    clients.add_argument("--setup", metavar="CLIENTS", help="create project skills for " + targets)
+    clients.add_argument("--check", metavar="CLIENTS", help="inspect project skill files for " + targets)
     ap.add_argument("--json", action="store_true", help="print the output path and counts without opening a browser")
     ap.add_argument("--no-open", action="store_true")
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
+    if (args.setup is not None or args.check is not None) and args.out is not None:
+        ap.error("--out cannot be combined with --setup or --check")
     path = args.folder or choose()
     if not path:
         return
     repo = Path(path).expanduser().resolve()
     if not repo.is_dir():
         ap.error("Please select a folder")
+    if args.setup is not None or args.check is not None:
+        from clients import configure, describe
+        install = args.setup is not None
+        result = configure(repo, args.setup if install else args.check, install)
+        describe(result, args.json)
+        if not result["ok"]:
+            raise SystemExit(1)
+        return
     suffix = hashlib.sha256(os.fsencode(str(repo))).hexdigest()[:12]
     name = "route.html" if repo == ROOT else "route-" + suffix + ".html"
     out = args.out or (output_dir() if installed else ROOT / "dist") / name

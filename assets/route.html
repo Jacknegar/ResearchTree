@@ -29,6 +29,7 @@ h1{font-size:15px;font-weight:500;padding-left:18px;border-left:1px solid var(--
 .stamp{margin-left:auto;white-space:nowrap;color:var(--muted);font-size:12px}
 .bar button{display:flex;align-items:center;gap:9px;background:#eaf0e5;border-radius:20px;padding:6px 12px;font:13px var(--mono);max-width:36%;overflow-wrap:anywhere}
 .bar button svg{flex-shrink:0}
+#review{background:var(--peach);color:var(--rust);font:inherit;font-size:12px;white-space:nowrap;max-width:none}
 .bar b{color:var(--green)}
 .summary{gap:16px;justify-content:space-between;padding:23px 0}
 .summary h2{font-size:clamp(21px,2vw,29px);line-height:1.4;letter-spacing:-.02em}
@@ -51,6 +52,18 @@ main{padding-bottom:20px}
 .meter .done{background:#367b5a}
 .meter .rejected{background:#e79765}
 .key{gap:12px}
+.find{display:flex;align-items:center;gap:5px;max-width:100%;margin-left:auto}
+.find label{position:relative;min-width:0}
+.find svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted)}
+#find{width:142px;max-width:100%;padding:6px 8px 6px 29px;font-size:13px;background:#f7f9f4}
+.find output{font:12px var(--mono);color:var(--green);white-space:nowrap}
+.find button{background:#eff4ea;border-radius:7px;width:32px;height:32px;text-align:center;font-size:16px}
+.find button:hover{background:#d7eac6}
+.find button:disabled{opacity:.52;cursor:default}
+#caption.searching .key,.searching .meter{display:none}
+#caption.searching .find{min-width:min(100%,306px)}
+#caption.searching label{flex:1}
+#caption.searching input{width:100%}
 .dot{display:inline-block;height:8px;width:8px;background:#438063;border-radius:50%;margin:0 5px 1px 0}
 .dot.red{background:#ed8d50}
 .dot.idle{background:white;border:1px dashed var(--muted)}
@@ -79,6 +92,8 @@ main{padding-bottom:20px}
 .cell.commit code{font-size:12px}
 .cell span small{display:block;font-size:11px;font-weight:400;margin-top:3px;color:var(--muted)}
 .cell.selected span small{color:#cee0cb}
+.cell.match:not(.selected){box-shadow:0 0 0 2px #86a75a}
+.cell em{display:inline-block;margin-left:6px;padding:1px 5px;border-radius:5px;background:var(--peach);color:var(--rust);font-size:11px;font-style:normal}
 #forest.expanded{gap:29px;padding:25px 34px}
 .expanded .cell{padding:11px 15px;min-height:64px}
 .expanded .cell code{align-self:flex-start;line-height:20px}
@@ -112,6 +127,8 @@ details{padding:12px 0 0;margin-top:16px;border-top:1px solid var(--line);color:
 summary{cursor:pointer}
 details code{display:block;margin-top:6px;overflow-wrap:anywhere;white-space:pre-wrap}
 .warning{color:#915319}
+.evidence{border:1px solid #f7d3b4;background:#fff9f2;padding:10px 12px;border-radius:9px}
+.evidence summary{font-weight:600}
 #files{background:white}
 .file{gap:10px;font-size:13px;border-bottom:1px solid #edf1ee;padding:10px 18px}
 .file code{white-space:pre-wrap;overflow-wrap:anywhere;flex:1}
@@ -125,13 +142,14 @@ footer{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;margin
  #forest,#forest.expanded{padding-inline:15px}.layer{gap:16px}.cell,.expanded .cell{width:calc(50% - 8px);gap:7px;padding:7px}
  .tabs{padding-inline:8px}.tabs button{padding:6px 8px}.meter{display:none}
  .switch button{padding:8px 10px}
+  .row .key{display:none}
 }
 @media(max-width:870px){
  .layout{display:block}.layout>aside{margin-top:12px}
  .summary{display:block;padding:14px 0}.summary h2{font-size:20px}.switch{margin-top:12px;width:fit-content}
  .bar{gap:9px;flex-wrap:wrap;padding:10px 0}.stamp,.brand small{display:none}.bar button{margin-left:auto}
  h1{padding-left:10px;font-size:15px}.row{padding-inline:12px}.row strong{font-size:13px}
- #scroll{max-height:none}
+ #scroll{max-height:max(65vh,460px)}
 }
 @media(max-width:560px){
  .cell:not(.commit),.expanded .cell{flex-direction:column;align-items:flex-start;gap:3px;padding:7px 9px}
@@ -143,6 +161,13 @@ footer{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;margin
  .switch{width:100%;justify-content:space-between}.switch button{font-size:12px;padding:8px 7px}
  .tabs button{font-size:12px;padding-inline:6px}
  .expanded .cell{min-height:46px}#forest.expanded{gap:20px;padding-block:15px}
+ #caption.searching .stat,#caption.searching strong{display:none}
+ #caption.searching .find{width:100%}
+ #find,#query{font-size:16px}
+ .find button{height:36px;width:36px}
+ .relations button{padding:8px}
+ .tabs{min-height:46px}
+ .tabs button{height:44px}
 }
 @media print{#scroll{max-height:none;overflow:visible}.cell{break-inside:avoid}body{print-color-adjust:exact}.layout{display:block}}
 #tour{background:var(--pine);color:white}
@@ -150,7 +175,8 @@ footer{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;margin
 #tour b{color:var(--lime);font-weight:600}
 #tour nav{display:flex;gap:2px}
 #tour button,#tour a{padding:5px 10px;border-radius:7px;color:white}
-#tour button:hover,#tour button:focus-visible,#tour button[aria-pressed=true]{background:var(--lime);color:var(--pine)}
+#tour button:hover,#tour button:focus-visible{box-shadow:inset 0 0 0 1px var(--lime)}
+#tour button[aria-pressed=true]{background:var(--lime);color:var(--pine)}
 #tour a{margin-left:auto;text-decoration:underline;text-underline-offset:4px}
 #back{display:none}
 @media(max-width:870px){
@@ -158,9 +184,9 @@ footer{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;margin
  #tour nav{width:100%;order:3;justify-content:space-between}
  #tour a{padding-right:0}
  #tour button{padding:5px 7px;border:1px solid #ffffff38;font-size:12px}
- #back{display:block;padding:10px 16px 0;color:var(--green);font-size:13px}
+ #back{display:block;padding:12px 16px 4px;color:var(--green);font-size:13px}
 }
-@media print{#tour,#back{display:none}}
+@media print{#tour,#back,.find{display:none}}
 </style>
 </head>
 <body>
@@ -171,7 +197,7 @@ footer{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;margin
   <button data-step="fix">2　看修正</button>
   <button data-step="merge">3　看合并</button>
  </nav>
- <a href="https://github.com/Jacknegar/ResearchTree#quick-start">用在我的项目 ↗</a>
+ <a href="https://github.com/Jacknegar/ResearchTree?tab=readme-ov-file#user-content-quick-start">用在我的项目 ↗</a>
 </div></section>
 <header><div class="bar">
 <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
@@ -179,7 +205,7 @@ footer{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;margin
 <path d="M21 16v32m0-5c0-17 22-5 22-25" stroke="#eef1e9" stroke-width="4" stroke-linecap="round"/>
 <circle cx="21" cy="16" r="5" fill="#eef1e9"/><circle cx="21" cy="48" r="5" fill="#eef1e9"/><circle cx="43" cy="17" r="7" fill="#c6f26a"/>
 </svg>研迹<small>YANJI</small></div>
-<h1 id="title"></h1><span class="stamp" id="stamp"></span><button id="head" data-view="git"></button>
+<h1 id="title"></h1><span class="stamp" id="stamp"></span><button id="review" hidden></button><button id="head" data-view="git"></button>
 </div></header>
 <main>
 <section class="summary"><div><h2 id="headline"></h2><p id="summary"></p></div><nav class="switch" id="views" aria-label="查看范围"></nav></section>
@@ -198,7 +224,15 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const d=JSON.parse($("data").textContent),g=d.git,git=g.commits||[],files=g.changes||[];
 const tree=d.nodes,head=git.find(n=>n.revision===g.head)||git.at(-1);
-const focus=tree.find(n=>n.id===d.focus)||tree.find(n=>n.status==="running")||tree.at(-1);
+const focus=tree.find(n=>n.id===d.focus)||tree.find(n=>n.status==="running")||levels(tree).at(-1)?.at(-1);
+const notes=new Map();
+for(const w of d.warnings){
+ const id=w.split(" · ")[0];
+ if(!notes.has(id))notes.set(id,[]);
+ notes.get(id).push(w)
+}
+$("review").hidden=!d.warnings.length;
+$("review").textContent=d.warnings.length+" 条需复核";
 const fail=n=>n.outcome==="negative"||n.status==="failed";
 const result=n=>!fail(n)&&n.status==="completed"&&Boolean(n.observation||n.metrics.length);
 const labels={completed:"完成",running:"进行中",planned:"计划",paused:"暂停",blocked:"受阻",failed:"失败",unreviewed:"待整理"};
@@ -217,13 +251,13 @@ $("title").textContent=d.title;document.title=d.title+" · 研迹";
 $("stamp").textContent="快照　"+d.at.slice(0,16).replace("T"," ");
 $("head").hidden=!!g.error;
 $("head").innerHTML="<svg width=14 height=16 viewBox=\"0 0 16 18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"><path d=\"M4 5v8m0-1c0-5 8-1 8-7\"/><circle cx=4 cy=3 r=2 /><circle cx=4 cy=15 r=2 /><circle cx=12 cy=3 r=2 /></svg><b>"+esc(g.branch)+"</b><code>"+esc(head?.revision.slice(0,7)||"尚无提交")+"</code>";
-function levels(){
+function levels(items=rows){
  const byLevel=[],depth=new Map(),children=new Map(),queue=[];
- for(const n of rows){
+ for(const n of items){
    if(!n.parents.length)queue.push(n);
    for(const e of n.parents){if(!children.has(e.id))children.set(e.id,[]);children.get(e.id).push(n)}
  }
- const counts=new Map(rows.map(n=>[n.id,n.parents.length]));
+ const counts=new Map(items.map(n=>[n.id,n.parents.length]));
  for(const n of queue){
    const level=n.parents.reduce((x,e)=>Math.max(x,depth.get(e.id)+1),0);
    depth.set(n.id,level);(byLevel[level]??=[]).push(n);
@@ -246,7 +280,7 @@ function connect(){
  for(const n of rows)for(const e of n.parents){
    const a=points.get(e.id),b=points.get(n.id);if(!a||!b)continue;
    const y=(a.b+b.t)/2,edge=a.x<box.width/2?8:box.width-8;
-   const path=b.t-a.b>34?"M"+a.x+" "+a.b+"v8H"+edge+"V"+(b.t-8)+"H"+b.x+"V"+b.t:
+   const path=b.t-a.b>34?"M"+a.x+" "+a.b+" C"+a.x+" "+(a.b+12)+" "+edge+" "+a.b+" "+edge+" "+(a.b+14)+" V"+(b.t-14)+" C"+edge+" "+b.t+" "+b.x+" "+(b.t-12)+" "+b.x+" "+b.t:
      "M"+a.x+" "+a.b+"C"+a.x+" "+(y+5)+" "+b.x+" "+(y-5)+" "+b.x+" "+b.t;
    svg+='<path d="'+path+'" stroke="'+(fail(n)?"#cb7057":seen.has(n.id)?"#37836b":"#97aaa3")+'"'+
      (tone(n)==="wait"?' stroke-dasharray="4 3"':"")+'/>'
@@ -269,7 +303,7 @@ function drawTree(){
  $("forest").innerHTML='<svg id="paths" aria-hidden="true" fill="none" stroke-width="1.8" stroke-linejoin="round"></svg>'+
  (rows.length?groups.map(group=>'<div class="layer">'+group.map(n=>
    '<button class="cell '+tone(n)+'" data-node="'+esc(n.id)+'"><code>'+(n.date?n.revision.slice(0,7):String(++i).padStart(2,"0"))+
-   '</code><span>'+esc(n.title)+line(n)+'</span><i>'+esc(label(n))+'</i></button>').join("")+'</div>').join(""):
+   '</code><span>'+esc(n.title)+(mode==="tree"&&notes.has(n.id)?'<em>需复核</em>':"")+line(n)+'</span><i>'+esc(label(n))+'</i></button>').join("")+'</div>').join(""):
    '<p class="empty">'+esc(mode==="git"?g.error||"此分支还没有提交。":"尚无研究报告。在项目的 .research-tree/nodes/ 下保存研究节点，或打开 Git 历史。")+'</p>');
  for(const b of $("forest").querySelectorAll("button"))buttons.set(b.dataset.node,b)
 }
@@ -280,18 +314,23 @@ function select(id,reveal=false){
  connect();report("current");
  const b=buttons.get(id);
  if(!b)return;
- if(matchMedia("(max-width:870px)").matches){
-   if(reveal)$("info").scrollIntoView({block:"start"})
- }else{
+ {
    const r=b.getBoundingClientRect(),v=$("scroll").getBoundingClientRect();
    if(r.bottom>v.bottom||r.top<v.top)$("scroll").scrollTop+=r.top-v.top-v.height/2+r.height/2;
    if(r.left<v.left||r.right>v.right)$("scroll").scrollLeft+=r.left-v.left-v.width/2+r.width/2
  }
+ if(reveal&&(matchMedia("(max-width:870px)").matches||$("info").getBoundingClientRect().top<0))$("info").scrollIntoView({block:"start"})
 }
 function report(tab){
  const n=index.get(selected[mode]),isTree=mode==="tree",good=ordered.filter(result),bad=ordered.filter(fail);
  $("tabs").innerHTML=pill("current",isTree?"节点报告":"提交详情",null,tab==="current","tab")+
   (isTree?pill("good","成果",good.length,tab==="good","tab")+pill("bad","失败与负结果",bad.length,tab==="bad","tab"):"");
+ if(tab==="review"){
+   $("side").innerHTML="<h2>需复核的证据</h2>"+Array.from(notes,([id,list])=>index.has(id)?
+     ref(index.get(id),list.length+" 条提示",list.join(" / ")):block("项目提示",list.join("\n"))).join("");
+   $("info").scrollIntoView({block:"nearest"});
+   return
+ }
  if(tab!=="current"){
    const list=tab==="bad"?bad:good;
    $("side").innerHTML='<p class="hint">'+(tab==="bad"?"保留执行失败与不支持预期的实验。":"已完成且记录了观察或指标的节点。")+'</p>'+
@@ -304,7 +343,7 @@ function report(tab){
  const parents=n.parents.map(e=>jump(index.get(e.id),isTree?relations[e.kind]:"父提交")).join("");
  const children=rows.filter(x=>x.parents.some(e=>e.id===n.id)).map(x=>jump(x,label(x))).join("");
  const links=(name,content)=>!content?"":isTree?'<div class="relations"><strong>'+name+'</strong>'+content+'</div>':"<h3>"+name+"</h3>"+content;
- const warnings=d.warnings.filter(w=>w.startsWith(n.id+" ·"));
+ const warnings=isTree?notes.get(n.id)||[]:[];
  const entries=n.metrics||[];
  const protocols=[...new Set(entries.map(m=>m.protocol||""))];
  const metrics=entries.length?'<div class="metrics '+(fail(n)?"negative":"")+'">'+entries.map(m=>
@@ -316,11 +355,12 @@ function report(tab){
  block("研究问题",n.question)+block(fail(n)?"失败或负结果":"观察结果",n.observation)+metrics+block("原因",n.reason)+
  block("决定与下一步",n.decision)+block("未解问题",n.issue)+block("经验",n.lesson)+block("原文",n.text)+
  block("版本",n.revision)+block("更早的父提交",(n.outside||[]).join("\n"))+
- (warnings.length?'<details class="warning"><summary>需复核 · '+warnings.length+' 条证据提示</summary>'+warnings.map(w=>'<code>'+esc(w)+'</code>').join("")+'</details>':"")+
+ (warnings.length?'<details class="warning evidence" open><summary>需复核 · '+warnings.length+' 条证据提示</summary>'+warnings.map(w=>'<code>'+esc(w)+'</code>').join("")+'</details>':"")+
  (n.files?.length?'<details><summary>来源文件 · '+n.files.length+'</summary>'+n.files.map(x=>'<code>'+esc(x)+'</code>').join("")+'</details>':"")+
  links("后续去向",children)+links("从何而来",parents)
 }
 function work(){
+ $("caption").classList.remove("searching");
  const staged=files.filter(f=>!f.conflict&&!"?.".includes(f.xy[0])).length;
  const unstaged=files.filter(f=>!f.conflict&&!"?.".includes(f.xy[1])).length;
  const fresh=files.filter(f=>f.xy==="??").length,conflicts=files.filter(f=>f.conflict).length;
@@ -340,20 +380,53 @@ function work(){
   block("本地跟踪状态",historyText)+block("文件状态","已暂存 "+staged+"　未暂存 "+unstaged+"　未跟踪 "+fresh+"　冲突 "+conflicts)+
   '<small>部分暂存的文件会同时计入前两项。总数按文件去重。</small>'
 }
+function searchBox(){
+ const target=mode==="tree"?"节点":"提交";
+ $("caption").classList.remove("searching");
+ $("caption").insertAdjacentHTML("beforeend",'<div class="find"><label><svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l5 5"/></svg><input id="find" type="search" placeholder="查找'+target+'" aria-label="查找'+target+'"></label><output id="hits" hidden></output><button hidden data-dir="-1" aria-label="上一个匹配">↑</button><button hidden data-dir="1" aria-label="下一个匹配">↓</button></div>');
+ const field=$("find"),nav=document.querySelectorAll("[data-dir]");
+ let matches=[];
+ function visit(dir){
+   if(!matches.length)return;
+   let i=matches.indexOf(selected[mode]);
+   if(i<0)i=dir<0?matches.length-1:0;
+   else i=(i+dir+matches.length)%matches.length;
+   select(matches[i]);$("hits").textContent=(i+1)+"/"+matches.length
+ }
+ field.oninput=()=>{
+   const q=field.value.trim().toLowerCase();
+   matches=[];
+   for(const n of ordered){
+     const hit=!!q&&[n.id,n.stage,n.title,n.revision,n.refs].some(x=>x&&x.toLowerCase().includes(q));
+     buttons.get(n.id).classList.toggle("match",hit);
+     if(hit)matches.push(n.id)
+   }
+   $("caption").classList.toggle("searching",!!q);
+   $("hits").hidden=!q;$("hits").textContent=matches.length?"共 "+matches.length:"无匹配";
+   for(const b of nav){b.hidden=!q;b.disabled=!matches.length}
+   if(matches.length)visit(0)
+ };
+ field.onkeydown=e=>{
+   if(e.isComposing)return;
+   if(e.key==="Enter"){e.preventDefault();visit(e.shiftKey?-1:1)}
+   if(e.key==="Escape"){e.preventDefault();field.value="";field.oninput()}
+ };
+ for(const b of nav)b.onclick=()=>visit(Number(b.dataset.dir))
+}
 function view(k){
  mode=k;rows=k==="tree"?tree:k==="git"?git:[]; index=new Map(rows.map(n=>[n.id,n]));
  const research=k==="tree",changes=k==="work";
  $("views").innerHTML=pill("tree","研究路线",tree.length,research,"view")+pill("git","Git 历史",git.length,k==="git","view")+pill("work","工作区",g.error?null:files.length,changes,"view");
  $("headline").textContent=research?d.question||focus?.title||"研究路线":changes?"尚未提交的项目改动":"版本演进";
- $("summary").textContent=research?d.summary||focus?.title||"根据项目中的研究记录绘制":g.error||[g.branch,historyText].join("　·　");
+ $("summary").textContent=research?d.summary||(d.question&&focus?.title)||"点击节点，查看研究记录与后续去向":g.error||[g.branch,historyText].join("　·　");
  $("forest").hidden=changes;$("files").hidden=!changes;$("scroll").scrollTop=0;$("scroll").scrollLeft=0;
  $("foot").textContent=research?"连线来自研究记录 · 点击节点查阅报告"+(d.warnings.length?" · "+d.warnings.length+" 条证据提示":""):
    g.error?"当前快照仅含本地项目记录":changes?"来自 git status · 已排除当前输出文件":"按真实父提交绘制 · 最多 "+g.limit+" 条本地可见提交";
  if(changes){if(d.demo)for(const b of $("tour").querySelectorAll("button"))b.setAttribute("aria-pressed","false");work();return}
- const meter=tree.length<=20?'<span class="meter" aria-hidden="true">'+levels().flat().map(n=>'<i class="'+(fail(n)?"rejected":n.status==="completed"?"done":"")+'"></i>').join("")+'</span>':"";
+ const meter=research&&tree.length<=20?'<span class="meter" aria-hidden="true">'+levels().flat().map(n=>'<i class="'+(fail(n)?"rejected":n.status==="completed"?"done":"")+'"></i>').join("")+'</span>':"";
  $("caption").innerHTML=research?'<div class="stat"><strong>完成进度</strong><code>'+tree.filter(n=>n.status==="completed").length+' / '+tree.length+'</code>'+meter+'</div><div class="key"><small><i class="dot"></i>完成</small><small><i class="dot red"></i>失败或负结果</small><small><i class="dot idle"></i>待完成</small></div>':
  '<strong>Git 提交关系</strong><small>从早到晚 · '+git.length+' 条</small>';
- drawTree();select(selected[k])
+ drawTree();select(selected[k]);searchBox()
 }
 const steps={failure:"03-cache",fix:"05-tokens",merge:"06-merge"};
 function showStep(step,scroll){
@@ -364,9 +437,12 @@ function showStep(step,scroll){
 document.addEventListener("click",event=>{
  const b=event.target.closest("button");if(!b)return;
  const a=b.dataset;
- if(b.id==="back"){
+ if(b.id==="review"){view("tree");report("review")}
+ else if(b.id==="back"){
    window.scrollTo(0,0);
-   buttons.get(selected[mode])?.focus({preventScroll:true});
+   const cell=mode==="work"?$("query"):buttons.get(selected[mode]);
+   cell?.focus({preventScroll:true});
+   if(cell&&cell.getBoundingClientRect().bottom>innerHeight)cell.scrollIntoView({block:"center",inline:"nearest"})
  }else if(d.demo&&a.step){
    showStep(a.step,true);
    if(location.protocol==="https:"||location.protocol==="http:")history.replaceState(null,"","#"+a.step)

@@ -7,7 +7,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 # https://www.python.org/downloads/release/python-31411/
 SHA256 = "52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964"
-FILES = ("scripts/launch.py", "scripts/route.py", "scripts/tree_data.py",
+FILES = ("scripts/launch.py", "scripts/clients.py", "scripts/route.py", "scripts/tree_data.py",
          "scripts/landscape.py", "scripts/mutate.py", "assets/route.html")
 
 
@@ -25,6 +25,8 @@ def build(runtime, target):
             put(name, (ROOT / name).read_bytes())
         cmd = (ROOT / "Choose-Project.cmd").read_bytes()
         put("Yanji.cmd", cmd.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        connect = (ROOT / "Connect.cmd").read_bytes()
+        put("Connect.cmd", connect.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
         for name in python.namelist():
             data = python.read(name)
             if name == "python314._pth":

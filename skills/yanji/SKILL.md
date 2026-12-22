@@ -14,7 +14,7 @@ Use this skill when the user wants a project map, a review of experiment paths, 
 
    If the command is missing, explain that this skill needs the Yanji CLI. Offer the official installer below. Install only when requested.
 
-       uv tool install https://github.com/Jacknegar/ResearchTree/releases/download/v0.1.0/yanji_tree-0.1.0-py3-none-any.whl
+       uv tool install https://github.com/Jacknegar/ResearchTree/releases/download/v0.2.0/yanji_tree-0.2.0-py3-none-any.whl
 
 3. Return the local HTML path from the JSON and a brief count of research nodes, commits, working changes, and warnings. Explain a nonempty git_error. Match the user's language. If there are no recorded research relationships, say so. Never infer an experiment result from a commit title.
 

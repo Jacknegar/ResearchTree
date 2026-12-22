@@ -12,7 +12,7 @@ SOURCE = Path(__file__).resolve().parents[1]
 NAME = "yanji"
 PAYLOAD = ("SKILL.md", "scripts", "assets", "references", "agents")
 BUNDLE = (
-    "scripts/launch.py", "scripts/route.py", "assets/route.html",
+    "scripts/launch.py", "scripts/clients.py", "scripts/route.py", "assets/route.html",
     "scripts/landscape.py", "scripts/queries.py", "scripts/mutate.py",
     "SKILL.md", "agents/openai.yaml", "references/records.md", "references/visual.md", "references/install.md",
     "assets/dashboard.html", "assets/dashboard.js", "assets/landscape.js", "assets/theme.css", "assets/messages.json",
